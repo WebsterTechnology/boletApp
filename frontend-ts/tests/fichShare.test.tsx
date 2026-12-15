@@ -65,6 +65,27 @@ describe("Fich share receipt", () => {
     ).toBeTruthy();
   });
 
+  it("shows the verify notice above the share button, and keeps it in the exported PNG", async () => {
+    const share = vi.fn(async () => {});
+    setNav({ share, canShare: () => true });
+
+    const buttons = await renderFich();
+    const notices = screen.getAllByTestId("fich-verify-notice");
+    expect(notices).toHaveLength(2);
+    expect(notices[0]).toHaveTextContent("Verifye fich ou avan tiraj!");
+    expect(notices[0]).toHaveTextContent("Paske se numero ki nan fich la kap peye!");
+    expect(notices[0]).toHaveTextContent("Kontak santral 51989171342");
+    expect(
+      notices[0].compareDocumentPosition(buttons[0]) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    fireEvent.click(buttons[0]);
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    const [node, opts] = vi.mocked(toBlob).mock.calls[0] as [HTMLElement, Record<string, unknown>];
+    expect(node.contains(notices[0])).toBe(true);
+    expect((opts.filter as (el: Element) => boolean)(notices[0])).toBe(true); // notice is exported
+  });
+
   it("exports only the selected receipt, excluding the button, and shares it as a PNG file", async () => {
     const share = vi.fn(async () => {});
     setNav({ share, canShare: () => true });

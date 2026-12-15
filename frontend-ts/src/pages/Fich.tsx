@@ -648,6 +648,53 @@ export default function Fich() {
                   <div>LoteNetsoft</div>
                 </div>
 
+                {/* ===== VERIFY NOTICE (included in the PNG) ===== */}
+
+                <div
+                  data-testid="fich-verify-notice"
+                  style={{
+                    marginTop: 14,
+                    padding: "10px 12px",
+                    background: "#fff8e1",
+                    border: "2px solid #f59e0b",
+                    borderRadius: 8,
+                    textAlign: "center",
+                    color: "#000",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontWeight: "bold",
+                      fontSize: 15,
+                      color: "#b45309",
+                    }}
+                  >
+                    Verifye fich ou avan tiraj!
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: 13,
+                      lineHeight: "18px",
+                      marginTop: 4,
+                    }}
+                  >
+                    Paske se numero ki nan fich la kap peye!
+                  </div>
+
+                  <div
+                    style={{
+                      borderTop: "1px dashed #f59e0b",
+                      margin: "8px 0 6px",
+                    }}
+                  />
+
+                  <div style={{ fontSize: 13 }}>
+                    Kontak santral{" "}
+                    <strong style={{ fontSize: 14 }}>51989171342</strong>
+                  </div>
+                </div>
+
                 {/* ===== SHARE (not included in the PNG) ===== */}
 
                 <div
