@@ -421,8 +421,6 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { toBlob } from "html-to-image";
-import { FiShare2 } from "react-icons/fi";
 
 const API =
   import.meta.env.VITE_API_URL ||
@@ -508,53 +506,6 @@ const getNumbers = (bet) => {
 
 const getPwen = (bet) =>
   Number(bet.pwen || bet.amount || 0);
-
-/* ================= SHARE RECEIPT AS PNG ================= */
-
-// Elements carrying this attribute (the share button) are left out of the PNG.
-const NO_EXPORT_ATTR = "data-no-export";
-
-const EXPORT_PIXEL_RATIO = 3; // 320px card -> 960px wide PNG
-
-const downloadBlob = (blob, filename) => {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
-
-// Renders only the given receipt node to a PNG blob.
-const renderReceiptPng = (node) => {
-  // The share button is removed from the image, so also remove the
-  // space it occupies on screen (otherwise a blank band is left).
-  let excluded = 0;
-  node.querySelectorAll(`[${NO_EXPORT_ATTR}]`).forEach((el) => {
-    const marginTop =
-      parseFloat(getComputedStyle(el).marginTop) || 0;
-    excluded += el.offsetHeight + marginTop;
-  });
-
-  return toBlob(node, {
-    width: node.offsetWidth,
-    height: Math.ceil(node.offsetHeight - excluded),
-    pixelRatio: EXPORT_PIXEL_RATIO,
-    backgroundColor: "#ffffff",
-    skipFonts: true,
-    filter: (el) =>
-      !(el.hasAttribute && el.hasAttribute(NO_EXPORT_ATTR)),
-    // The on-screen card has a drop shadow and rounded corners that
-    // would be cropped or leave transparent corners in the image.
-    style: {
-      boxShadow: "none",
-      borderRadius: "0",
-      margin: "0",
-    },
-  });
-};
 
 /* ================= GROUP RECEIPTS ================= */
 
@@ -695,75 +646,6 @@ export default function Fich() {
     [items]
   );
 
-  /* ===== share receipt ===== */
-
-  const receiptRefs = useRef({});
-  const [sharingId, setSharingId] = useState(null);
-  const [shareMsg, setShareMsg] = useState({});
-
-  const flashMsg = (receiptId, text) => {
-    setShareMsg((m) => ({ ...m, [receiptId]: text }));
-    setTimeout(() => {
-      if (!mounted.current) return;
-      setShareMsg((m) => {
-        const next = { ...m };
-        delete next[receiptId];
-        return next;
-      });
-    }, 4000);
-  };
-
-  const shareReceipt = async (receipt) => {
-    const node = receiptRefs.current[receipt.receiptId];
-    if (!node || sharingId) return;
-
-    setSharingId(receipt.receiptId);
-
-    const filename = `fich-${String(receipt.receiptId).slice(0, 8)}.png`;
-
-    try {
-      const blob = await renderReceiptPng(node);
-      if (!blob) throw new Error("PNG export failed");
-
-      const file = new File([blob], filename, {
-        type: "image/png",
-      });
-
-      const canShareFile =
-        typeof navigator !== "undefined" &&
-        typeof navigator.share === "function" &&
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({ files: [file] });
-
-      if (canShareFile) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: "Fich pari mwen",
-          });
-          return;
-        } catch (err) {
-          // User closed the share sheet: nothing else to do.
-          if (err && err.name === "AbortError") return;
-          // Any other share failure (e.g. iOS expiring the tap
-          // permission after rendering): fall back to download.
-          console.warn("Share failed, downloading instead", err);
-        }
-      }
-
-      downloadBlob(blob, filename);
-      flashMsg(receipt.receiptId, "Fich la telechaje (PNG).");
-    } catch (err) {
-      console.error(err);
-      flashMsg(
-        receipt.receiptId,
-        "Pa kapab pataje fich la. Eseye ankò."
-      );
-    } finally {
-      if (mounted.current) setSharingId(null);
-    }
-  };
-
   return (
     <div
       style={{
@@ -867,13 +749,6 @@ export default function Fich() {
             return (
               <div
                 key={receipt.receiptId}
-                ref={(el) => {
-                  if (el) {
-                    receiptRefs.current[receipt.receiptId] = el;
-                  } else {
-                    delete receiptRefs.current[receipt.receiptId];
-                  }
-                }}
                 style={{
                   width: "320px",
                   background: "#fff",
@@ -1040,59 +915,6 @@ export default function Fich() {
                   </div>
 
                   <div>LoteNetsoft</div>
-                </div>
-
-                {/* ===== SHARE (not included in the PNG) ===== */}
-
-                <div
-                  {...{ [NO_EXPORT_ATTR]: "true" }}
-                  style={{ marginTop: 12 }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => shareReceipt(receipt)}
-                    disabled={sharingId === receipt.receiptId}
-                    style={{
-                      width: "100%",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                      background: "#16a34a",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: 10,
-                      padding: "11px 14px",
-                      fontWeight: "bold",
-                      fontSize: 15,
-                      fontFamily: "inherit",
-                      cursor:
-                        sharingId === receipt.receiptId
-                          ? "wait"
-                          : "pointer",
-                      opacity:
-                        sharingId === receipt.receiptId ? 0.7 : 1,
-                    }}
-                  >
-                    <FiShare2 size={18} aria-hidden="true" />
-                    {sharingId === receipt.receiptId
-                      ? "Ap prepare..."
-                      : "Pataje fich mwen"}
-                  </button>
-
-                  {shareMsg[receipt.receiptId] && (
-                    <div
-                      role="status"
-                      style={{
-                        marginTop: 6,
-                        textAlign: "center",
-                        fontSize: 12,
-                        color: "#444",
-                      }}
-                    >
-                      {shareMsg[receipt.receiptId]}
-                    </div>
-                  )}
                 </div>
               </div>
             );
