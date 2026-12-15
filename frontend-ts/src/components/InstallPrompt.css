@@ -1,0 +1,44 @@
+.htn-install {
+  box-sizing: border-box;
+  width: min(calc(100% - 2rem), 25rem);
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1.5rem;
+  border: 1px solid #dce2ea;
+  border-radius: 1.25rem;
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 1rem 3rem #0005;
+  font: 1rem/1.5 system-ui, sans-serif;
+  text-align: center;
+}
+.htn-install::backdrop { background: rgb(14 17 32 / 70%); }
+.htn-install img { display: block; margin: 0 auto 0.75rem; border-radius: 0.9rem; }
+.htn-install h1 { margin: 0; font-size: 1.45rem; line-height: 1.2; color: inherit; }
+.htn-install p { margin: 0.6rem 0 1rem; color: #344054; }
+.htn-install ol {
+  margin: 0 0 1rem;
+  padding: 0.85rem 0.9rem 0.85rem 2.15rem;
+  border-radius: 0.75rem;
+  background: #eff3f8;
+  color: #172033;
+  text-align: left;
+  list-style: decimal outside;
+}
+.htn-install li + li { margin-top: 0.4rem; }
+.htn-install button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.htn-install button:focus-visible { outline: 3px solid #2154a1; outline-offset: 2px; }
+.htn-install .htn-install-primary { margin-bottom: 0.45rem; background: #087348; color: #fff; }
+.htn-install .htn-install-dismiss { background: #e9eef5; color: #172033; }
