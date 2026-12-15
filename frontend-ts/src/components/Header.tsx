@@ -13,6 +13,7 @@ const Header = ({ openLogin }: { openLogin: () => void }) => {
   const [showNotif, setShowNotif] = useState(false);
   const navigate = useNavigate();
   const pathname = useLocation().pathname;
+  const isHome = pathname === "/";
   const isSol = pathname === "/sol";
   const isBoletGame = pathname === "/game";
   const { unreadCount } = useNotifications();
@@ -31,14 +32,23 @@ const Header = ({ openLogin }: { openLogin: () => void }) => {
   }, []);
 
   return (
-    <header className={styles.header}>
+    <header className={`${styles.header} ${isHome ? styles.homeHeader : ""}`}>
       <div className={styles.container}>
         {/* LEFT */}
         <div className={styles.left}>
           <BurgerMenu />
           {!(isSol || isBoletGame) && <Link to="/" className={styles.logoLink}>
-            <img src={logoFull} className={styles.logoFull} alt="Logo" />
-            <img src={logoSmall} className={styles.logoSmall} alt="Logo" />
+            {isHome ? (
+              <>
+                <img src={logoSmall} className={styles.homeMark} alt="" />
+                <span className={styles.homeName}>HTNovaTech</span>
+              </>
+            ) : (
+              <>
+                <img src={logoFull} className={styles.logoFull} alt="Logo" />
+                <img src={logoSmall} className={styles.logoSmall} alt="Logo" />
+              </>
+            )}
           </Link>}
 
           {(isSol || isBoletGame) && <Link to={isSol ? "/game" : "/sol"} className={styles.switchProduct} aria-label={isSol ? "Jwe Bolèt" : "Rantre nan Sòl"}>
