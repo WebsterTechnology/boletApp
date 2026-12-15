@@ -83,7 +83,7 @@ export default function InstallPrompt() {
         dismiss();
       }}
     >
-      <img src="/icons/htnova-192.png" alt="" width="64" height="64" />
+      <img src="/icons/htnova-192.png?v=ht-brand-1" alt="" width="64" height="64" />
       <h1 id="htn-install-title">Enstale aplikasyon an</h1>
       <p id="htn-install-description">Ajoute HTNovaTech sou ekran dakèy telefòn ou.</p>
       {platform === 'ios' ? (
