@@ -1,6 +1,6 @@
 // src/App.tsx
 import React, { useEffect, useState, type ReactNode } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import axios from "axios";
 
 import Header from "./components/Header";
@@ -23,6 +23,7 @@ import ChatWidget from "./components/ChatWidget";
 import Balans from "./pages/Balans";
 import SolPage from "./pages/SolPage";
 import DeveloperMaintenance from "./pages/DeveloperMaintenance";
+import { watchHomepageVersion } from "./utils/homepageVersion";
 
 // -------- Guard (supports admin-only) --------
 function ProtectedRoute({ children, requireAdmin = false }: { children: ReactNode; requireAdmin?: boolean }) {
@@ -56,7 +57,13 @@ function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
   const [maintenance, setMaintenance] = useState<boolean | null>(null);
-  const isDeveloperPath = window.location.pathname === "/developer/maintenance";
+  const { pathname } = useLocation();
+  const isDeveloperPath = pathname === "/developer/maintenance";
+
+  useEffect(() => {
+    if (pathname !== "/" || showLogin || showRegister) return;
+    return watchHomepageVersion(__HTN_BUILD_ID__);
+  }, [pathname, showLogin, showRegister]);
 
   useEffect(() => {
     if (isDeveloperPath) return;

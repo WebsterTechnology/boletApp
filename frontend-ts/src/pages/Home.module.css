@@ -45,8 +45,8 @@
   border-radius: 0.65rem;
   background: #0e1b2d;
 }
-.artLoto { object-position: center 40%; }
-.artSol { object-position: center 60%; }
+.artLoto { object-position: center; }
+.artSol { object-position: center; }
 .body { display: flex; flex: 1; flex-direction: column; padding: 0.6rem 0.4rem 0.15rem; }
 .body h2 { margin: 0; font-size: 1.52rem; line-height: 1.16; }
 .body p { margin: 0.25rem 0 0.65rem; color: #bdcadd; font-size: 0.875rem; line-height: 1.35; }
