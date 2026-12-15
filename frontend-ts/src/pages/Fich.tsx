@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
+import { toBlob } from "html-to-image";
+import { FiShare2 } from "react-icons/fi";
 import type { MyBetItem, MyBetsResponse } from "../api/types";
 
 /** A row from /api/bets/me. The optional fields are legacy names the helpers also accept. */
@@ -109,6 +111,52 @@ const getNumbers = (bet: BetRow) => {
 
 const getPwen = (bet: BetRow) =>
   Number(bet.pwen || bet.amount || 0);
+
+/* ================= SHARE RECEIPT AS PNG ================= */
+
+// Elements carrying this attribute (the share button) are left out of the PNG.
+const NO_EXPORT_ATTR = "data-no-export";
+
+const EXPORT_PIXEL_RATIO = 3; // 320px card -> 960px wide PNG
+
+const downloadBlob = (blob: Blob, filename: string) => {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+// Renders only the given receipt node to a PNG blob.
+const renderReceiptPng = (node: HTMLElement) => {
+  // The share button is removed from the image, so also remove the
+  // space it occupies on screen (otherwise a blank band is left).
+  let excluded = 0;
+  node.querySelectorAll<HTMLElement>(`[${NO_EXPORT_ATTR}]`).forEach((el) => {
+    const marginTop = parseFloat(getComputedStyle(el).marginTop) || 0;
+    excluded += el.offsetHeight + marginTop;
+  });
+
+  return toBlob(node, {
+    width: node.offsetWidth,
+    height: Math.ceil(node.offsetHeight - excluded),
+    pixelRatio: EXPORT_PIXEL_RATIO,
+    backgroundColor: "#ffffff",
+    skipFonts: true,
+    filter: (el) =>
+      !(el instanceof Element && el.hasAttribute(NO_EXPORT_ATTR)),
+    // The on-screen card has a drop shadow and rounded corners that
+    // would be cropped or leave transparent corners in the image.
+    style: {
+      boxShadow: "none",
+      borderRadius: "0",
+      margin: "0",
+    },
+  });
+};
 
 /* ================= GROUP RECEIPTS ================= */
 
@@ -252,6 +300,72 @@ export default function Fich() {
     [items]
   );
 
+  /* ===== share receipt ===== */
+
+  const receiptRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [sharingKey, setSharingKey] = useState<string | null>(null);
+  const [shareMsg, setShareMsg] = useState<Record<string, string>>({});
+
+  const flashMsg = (key: string, text: string) => {
+    setShareMsg((m) => ({ ...m, [key]: text }));
+    setTimeout(() => {
+      if (!mounted.current) return;
+      setShareMsg((m) => {
+        const next = { ...m };
+        delete next[key];
+        return next;
+      });
+    }, 4000);
+  };
+
+  const shareReceipt = async (receipt: Receipt, key: string) => {
+    const node = receiptRefs.current[key];
+    if (!node || sharingKey) return;
+
+    setSharingKey(key);
+
+    const filename = `fich-${String(receipt.receiptId).slice(0, 8)}.png`;
+
+    try {
+      const blob = await renderReceiptPng(node);
+      if (!blob) throw new Error("PNG export failed");
+
+      const file = new File([blob], filename, {
+        type: "image/png",
+      });
+
+      const canShareFile =
+        typeof navigator !== "undefined" &&
+        typeof navigator.share === "function" &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] });
+
+      if (canShareFile) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: "Fich pari mwen",
+          });
+          return;
+        } catch (err) {
+          // User closed the share sheet: nothing else to do.
+          if ((err as { name?: string } | null)?.name === "AbortError") return;
+          // Any other share failure (e.g. iOS expiring the tap
+          // permission after rendering): fall back to download.
+          console.warn("Share failed, downloading instead", err);
+        }
+      }
+
+      downloadBlob(blob, filename);
+      flashMsg(key, "Fich la telechaje (PNG).");
+    } catch (err) {
+      console.error(err);
+      flashMsg(key, "Pa kapab pataje fich la. Eseye ankò.");
+    } finally {
+      if (mounted.current) setSharingKey(null);
+    }
+  };
+
   return (
     <div
       style={{
@@ -352,9 +466,19 @@ export default function Fich() {
               0
             );
 
+            const cardKey = `${receipt.receiptId}:${receipt.location}`;
+            const isSharing = sharingKey === cardKey;
+
             return (
               <div
-                key={`${receipt.receiptId}:${receipt.location}`}
+                key={cardKey}
+                ref={(el) => {
+                  if (el) {
+                    receiptRefs.current[cardKey] = el;
+                  } else {
+                    delete receiptRefs.current[cardKey];
+                  }
+                }}
                 style={{
                   width: "320px",
                   background: "#fff",
@@ -522,6 +646,53 @@ export default function Fich() {
                   </div>
 
                   <div>LoteNetsoft</div>
+                </div>
+
+                {/* ===== SHARE (not included in the PNG) ===== */}
+
+                <div
+                  {...{ [NO_EXPORT_ATTR]: "true" }}
+                  style={{ marginTop: 12 }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => shareReceipt(receipt, cardKey)}
+                    disabled={isSharing}
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                      background: "#16a34a",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: 10,
+                      padding: "11px 14px",
+                      fontWeight: "bold",
+                      fontSize: 15,
+                      fontFamily: "inherit",
+                      cursor: isSharing ? "wait" : "pointer",
+                      opacity: isSharing ? 0.7 : 1,
+                    }}
+                  >
+                    <FiShare2 size={18} aria-hidden="true" />
+                    {isSharing ? "Ap prepare..." : "Pataje fich mwen"}
+                  </button>
+
+                  {shareMsg[cardKey] && (
+                    <div
+                      role="status"
+                      style={{
+                        marginTop: 6,
+                        textAlign: "center",
+                        fontSize: 12,
+                        color: "#444",
+                      }}
+                    >
+                      {shareMsg[cardKey]}
+                    </div>
+                  )}
                 </div>
               </div>
             );
