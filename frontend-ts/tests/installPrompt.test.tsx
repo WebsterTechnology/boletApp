@@ -31,6 +31,8 @@ describe('first-visit install prompt', () => {
     setDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Mobile Safari');
     const first = render(<InstallPrompt />);
     expect(screen.getByRole('dialog', { name: TITLE })).toBeVisible();
+    expect(screen.getByText('agoch htnovatech.com')).toBeVisible();
+    expect(screen.getByText('Share', { exact: true })).toBeVisible();
     expect(screen.getByText('Add to Home Screen')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Pa kounye a' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

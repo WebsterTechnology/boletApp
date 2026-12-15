@@ -42,3 +42,34 @@
 .htn-install button:focus-visible { outline: 3px solid #2154a1; outline-offset: 2px; }
 .htn-install .htn-install-primary { margin-bottom: 0.45rem; background: #087348; color: #fff; }
 .htn-install .htn-install-dismiss { background: #e9eef5; color: #172033; }
+
+.htn-install-address-example {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.22rem 0.7rem 0.22rem 0.25rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 2rem;
+  background: #fff;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.htn-install-menu-example {
+  display: inline-grid;
+  flex: 0 0 2rem;
+  min-block-size: 2rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #1d4ed8;
+  color: #fff;
+}
+.htn-install-share-icon { vertical-align: -0.2em; color: #1d4ed8; }
+.htn-install-ios-steps small {
+  display: block;
+  margin: 0.15rem 0 0.6rem;
+  font-size: 0.85em;
+  color: #344054;
+}

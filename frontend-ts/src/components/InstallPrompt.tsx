@@ -87,10 +87,30 @@ export default function InstallPrompt() {
       <h1 id="htn-install-title">Enstale aplikasyon an</h1>
       <p id="htn-install-description">Ajoute HTNovaTech sou ekran dakèy telefòn ou.</p>
       {platform === 'ios' ? (
-        <ol>
-          <li>Louvri sit la nan <strong>Safari</strong>.</li>
-          <li>Peze <strong>Share</strong>, epi <strong>Add to Home Screen</strong>.</li>
-          <li>Aktive <strong>Open as Web App</strong> si li parèt, epi peze <strong>Add</strong>.</li>
+        <ol className="htn-install-ios-steps">
+          <li>
+            Nan <strong>Safari</strong>, gade ba adrès la anba ekran an.
+            Peze ikòn ki gen twa ti liy yo, <strong>agoch htnovatech.com</strong>.
+            <div className="htn-install-address-example" aria-hidden="true">
+              <span className="htn-install-menu-example">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                  <path d="M4 6h16M4 12h13M4 18h9" />
+                </svg>
+              </span>
+              <span>htnovatech.com</span>
+            </div>
+          </li>
+          <li>
+            Nan meni ki louvri a, peze <strong>Share</strong>{' '}
+            <svg className="htn-install-share-icon" aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 15V2m-4 4 4-4 4 4M8 9H5v13h14V9h-3" />
+            </svg>
+            <small>Si w deja wè ikòn Share la nan ba Safari a, peze l dirèkteman.</small>
+          </li>
+          <li>
+            Desann nan lis la epi peze <strong>Add to Home Screen</strong>.
+            Aktive <strong>Open as Web App</strong> si li parèt, epi peze <strong>Add</strong>.
+          </li>
         </ol>
       ) : (
         <>
