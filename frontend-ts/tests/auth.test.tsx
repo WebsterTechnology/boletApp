@@ -130,9 +130,10 @@ describe("App route guards", () => {
     );
   };
 
-  it("sends logged-out visitors from a protected page back home", () => {
+  it("sends logged-out visitors from a protected page back home", async () => {
     renderApp("/fich");
-    expect(screen.getByText("Jwe Kounye a")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Chwazi yon sèvis" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/");
   });
 
   it("shows a protected page to a logged-in user with a complete profile", async () => {
