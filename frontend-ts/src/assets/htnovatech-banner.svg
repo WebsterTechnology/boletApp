@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 320" lang="ht">
+  <title>HTNovaTech</title>
+  <defs>
+    <linearGradient id="navy" x2="1" y2="1">
+      <stop stop-color="#10192d"/>
+      <stop offset="1" stop-color="#253b66"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="1" y2="1">
+      <stop stop-color="#ffe6a0"/>
+      <stop offset="1" stop-color="#e9b44f"/>
+    </linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#bacbec" opacity=".16"/>
+    </pattern>
+  </defs>
+  <rect width="840" height="320" fill="url(#navy)"/>
+  <rect width="840" height="320" fill="url(#dots)"/>
+  <path d="M589 0h251v320H480Z" fill="#a0b9ee" opacity=".045"/>
+  <path d="M648-3 503 323M677-3 532 323" stroke="#bbd0ff" stroke-opacity=".18" stroke-width="1.5"/>
+  <rect x="74" y="91" width="42" height="4" rx="2" fill="#f4ca73"/>
+  <text x="72" y="166" font-family="Arial, sans-serif" font-size="61" font-weight="700" letter-spacing="-1.5" fill="#f7f9ff">HTNova<tspan fill="#f4ca73">Tech</tspan></text>
+  <text x="76" y="218" font-family="Arial, sans-serif" font-size="23" font-weight="600" letter-spacing="4" fill="#bcccdf">LOTO</text>
+  <g transform="translate(668 161)">
+    <circle r="107" fill="none" stroke="#8ca8d9" stroke-opacity=".32"/>
+    <circle r="91" fill="#101a31" stroke="#91acd8" stroke-opacity=".5"/>
+    <rect x="-51" y="-51" width="102" height="102" rx="29" transform="rotate(-12)" fill="url(#gold)"/>
+    <path d="M-26-16v32m20-32v32m-20-16h20m10-16h24m-12 0v32" fill="none" stroke="#12213c" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="91" cy="-57" r="6" fill="#f4ca73"/>
+    <circle cx="-96" cy="43" r="4" fill="#92b5ec"/>
+    <path d="M103 40v15m-7-7h14" stroke="#f4ca73" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

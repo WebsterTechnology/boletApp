@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import styles from "./Home.module.css";
-import lottoImage from "../assets/htloto.png";
-import solSavingsImage from "../assets/sol-savings-growth.svg";
+import lottoImage from "../assets/htnovatech-banner.svg";
+import solSavingsImage from "../assets/sol-community-savings.svg";
 
 const services = [
   {

@@ -62,11 +62,15 @@ export default function InstallPrompt() {
   async function install() {
     if (!installEvent) return;
     setInstallEvent(null);
+    const dialog = dialogRef.current;
+    dialog?.setAttribute("data-htn-native-install", "");
     try {
       await installEvent.prompt();
       if ((await installEvent.userChoice).outcome === 'accepted') dismiss();
     } catch {
       // Keep the manual steps visible when the native prompt cannot open.
+    } finally {
+      dialog?.removeAttribute("data-htn-native-install");
     }
   }
 
