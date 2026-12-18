@@ -55,25 +55,48 @@ function ProtectedRoute({ children, requireAdmin = false }: { children: ReactNod
 function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
-  const [maintenance, setMaintenance] = useState<boolean | null>(null);
+  const [siteStatus, setSiteStatus] = useState<{ maintenance: boolean | null; connectionIssue: boolean }>({
+    maintenance: null,
+    connectionIssue: false,
+  });
   const isDeveloperPath = window.location.pathname === "/developer/maintenance";
 
   useEffect(() => {
     if (isDeveloperPath) return;
     let mounted = true;
+    let retryTimer: number | undefined;
+    let requestTimer: number | undefined;
+    let request: AbortController | undefined;
+
     const check = async () => {
+      const controller = new AbortController();
+      request = controller;
+      requestTimer = window.setTimeout(() => controller.abort(), 8000);
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:3001"}/api/developer/status`, { cache: "no-store" });
+        const response = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:3001"}/api/developer/status`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (!response.ok) throw new Error("Status unavailable");
         const data = await response.json();
-        if (mounted) setMaintenance(!!data.maintenance);
+        if (typeof data?.maintenance !== "boolean") throw new Error("Invalid maintenance status");
+        if (mounted) setSiteStatus({ maintenance: data.maintenance, connectionIssue: false });
       } catch {
-        if (mounted) setMaintenance(true);
+        // A network error does not change the last confirmed maintenance state.
+        if (mounted) setSiteStatus((previous) => ({ ...previous, connectionIssue: true }));
+      } finally {
+        window.clearTimeout(requestTimer);
+        if (mounted) retryTimer = window.setTimeout(() => void check(), 15000);
       }
     };
+
     void check();
-    const timer = window.setInterval(() => void check(), 15000);
-    return () => { mounted = false; window.clearInterval(timer); };
+    return () => {
+      mounted = false;
+      window.clearTimeout(requestTimer);
+      window.clearTimeout(retryTimer);
+      request?.abort();
+    };
   }, [isDeveloperPath]);
 
   const openLogin = () => {
@@ -105,12 +128,19 @@ function App() {
   }, []);
 
   if (isDeveloperPath) return <DeveloperMaintenance />;
-  if (maintenance === null) return <main style={{ padding: 40, textAlign: "center" }}>HTNovaTech — Ap chaje…</main>;
+  const { maintenance, connectionIssue } = siteStatus;
+  const connectionNotice = "Koneksyon an koupe pou yon ti moman. N ap eseye ankò…";
+  if (maintenance === null) return <main role="status" style={{ padding: 40, textAlign: "center" }}>HTNovaTech — {connectionIssue ? connectionNotice : "Ap chaje…"}</main>;
   if (maintenance) return <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#101827", color: "white", padding: 24, textAlign: "center" }}><div><h1>HTNovaTech</h1><h2>Sit entènèt la an antretyen</h2><p>Nou pral retounen byento. Mèsi pou pasyans ou.</p></div></main>;
 
   return (
     <>
       <Header openLogin={openLogin} />
+      {connectionIssue && (
+        <div role="status" style={{ padding: "8px 16px", textAlign: "center", background: "#fff4ce", color: "#453400" }}>
+          {connectionNotice}
+        </div>
+      )}
 
       <Routes>
         <Route path="/" element={<Home openLogin={openLogin} />} />
