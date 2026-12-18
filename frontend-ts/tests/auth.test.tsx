@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
 import React from "react";
@@ -112,7 +112,9 @@ describe("RegisterModal", () => {
 
 describe("App route guards", () => {
   beforeEach(() => {
-    fetchSpy.mockResolvedValue(jsonResponse(authUser()));
+    fetchSpy.mockImplementation(async (input: RequestInfo | URL) => String(input).endsWith("/api/developer/status")
+      ? jsonResponse({ maintenance: false })
+      : jsonResponse(authUser()));
     vi.spyOn(axios, "get").mockResolvedValue({ data: [] });
   });
 
@@ -130,6 +132,35 @@ describe("App route guards", () => {
     );
   };
 
+  it("keeps the current page mounted during a failed check and clears the notice on recovery", async () => {
+    vi.useFakeTimers();
+    try {
+      const results: Array<boolean | null> = [false, null, false, true, null, false];
+      fetchSpy.mockImplementation(async (input: RequestInfo | URL) => {
+        if (!String(input).endsWith("/api/developer/status")) return jsonResponse(authUser());
+        const result = results.shift();
+        return result == null ? jsonResponse({}, 502) : jsonResponse({ maintenance: result });
+      });
+      await act(async () => { renderApp("/"); });
+      const home = screen.getByRole("heading", { name: "Chwazi yon sèvis" });
+      const next = () => act(async () => { await vi.advanceTimersByTimeAsync(15000); });
+      await next();
+      expect(screen.getByRole("heading", { name: "Chwazi yon sèvis" })).toBe(home);
+      expect(screen.getByText(/Koneksyon an koupe/)).toBeInTheDocument();
+      await next();
+      expect(screen.getByRole("heading", { name: "Chwazi yon sèvis" })).toBe(home);
+      expect(screen.queryByText(/Koneksyon an koupe/)).not.toBeInTheDocument();
+      await next();
+      expect(screen.getByText("Sit entènèt la an antretyen")).toBeInTheDocument();
+      await next();
+      expect(screen.getByText("Sit entènèt la an antretyen")).toBeInTheDocument();
+      await next();
+      expect(screen.getByRole("heading", { name: "Chwazi yon sèvis" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("sends logged-out visitors from a protected page back home", async () => {
     renderApp("/fich");
     expect(await screen.findByRole("heading", { name: "Chwazi yon sèvis" })).toBeInTheDocument();
@@ -143,10 +174,10 @@ describe("App route guards", () => {
     expect(await screen.findByText("Fich Pari Mwen Yo")).toBeInTheDocument();
   });
 
-  it("forces users with an incomplete profile to /complete-profile", () => {
+  it("forces users with an incomplete profile to /complete-profile", async () => {
     loginAs(authUser({ fullName: "", email: "" }));
     renderApp("/fich");
-    expect(screen.getByText("Konplete enfòmasyon kont ou")).toBeInTheDocument();
+    expect(await screen.findByText("Konplete enfòmasyon kont ou")).toBeInTheDocument();
   });
 
   it("keeps non-admins out of admin pages", () => {
