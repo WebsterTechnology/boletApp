@@ -49,6 +49,8 @@ describe("Rezilta Bòlèt",()=>{
    fireEvent.change(screen.getByRole('textbox',{name:/Dezyèm Lò/}),{target:{value:"12"}});
    fireEvent.change(screen.getByRole('textbox',{name:/Twazyèm Lò/}),{target:{value:"37"}});
    expect(screen.getByText("69")).toBeTruthy();
+   expect(screen.getByRole("button",{name:"Verifye rezilta a"})).toBeDisabled();
+   fireEvent.click(screen.getByRole("checkbox",{name:/Pibliye nan lis rezilta a sèlman/}));
    fireEvent.click(screen.getByRole("button",{name:"Verifye rezilta a"}));
    expect(fetchMock.mock.calls.filter(([,init])=>init?.method==="POST")).toHaveLength(0);
    const review=screen.getByRole("group",{name:"Konfime rezilta"});
@@ -86,6 +88,8 @@ it("administrator can edit or delete a published result only after explicit revi
  expect(screen.getByRole("heading",{name:"Modifye rezilta"})).toBeTruthy();
  expect(screen.getByRole('textbox',{name:/Premye Lò/})).toHaveValue("669");
  fireEvent.change(screen.getByRole('textbox',{name:/Premye Lò/}),{target:{value:"006"}});
+ expect(screen.getByRole("button",{name:"Verifye rezilta a"})).toBeDisabled();
+ fireEvent.click(screen.getByRole("checkbox",{name:/Pibliye nan lis rezilta a sèlman/}));
  fireEvent.click(screen.getByRole("button",{name:"Verifye rezilta a"}));
  expect(fetchMock.mock.calls.filter(([,init])=>init?.method==="PATCH")).toHaveLength(0);
  fireEvent.click(screen.getByRole("button",{name:"Mete ajou rezilta"}));
@@ -114,7 +118,8 @@ it("includes a verified receipt start only when the administrator explicitly set
  fireEvent.change(screen.getByLabelText("Kote"),{target:{value:"Florida"}});
  fireEvent.change(screen.getByLabelText("Dat tiraj"),{target:{value:"2026-12-26"}});
  fireEvent.change(screen.getByLabelText("Lè tiraj (ET)"),{target:{value:"23:45"}});
- fireEvent.change(screen.getByLabelText(/Fich ki konsène tiraj la/),{target:{value:configured.receiptStart}});
+ fireEvent.change(screen.getByLabelText("Dat kòmansman fich"),{target:{value:"2026-12-26"}});
+ fireEvent.change(screen.getByLabelText("Lè kòmansman fich (ET)"),{target:{value:"15:30"}});
  fireEvent.change(screen.getByRole('textbox',{name:/Premye Lò/}),{target:{value:"669"}});
  fireEvent.change(screen.getByRole('textbox',{name:/Dezyèm Lò/}),{target:{value:"12"}});
  fireEvent.change(screen.getByRole('textbox',{name:/Twazyèm Lò/}),{target:{value:"37"}});
@@ -144,7 +149,8 @@ it("publishes Brasília times in canonical ET and preserves existing results dur
  await screen.findByRole("button",{name:"Modifye"});
  fireEvent.click(screen.getByRole("button",{name:"Modifye"}));
  expect(screen.getByLabelText("Lè tiraj (Brasília)")).toHaveValue("15:00");
- expect(screen.getByLabelText(/Fich ki konsène tiraj la/)).toHaveValue("2026-12-27T14:30");
+ expect(screen.getByLabelText("Dat kòmansman fich")).toHaveValue("2026-12-27");
+ expect(screen.getByLabelText("Lè kòmansman fich (Brasília)")).toHaveValue("14:30");
  fireEvent.click(screen.getByRole("button",{name:"Verifye rezilta a"}));
  expect(screen.getByText(/Anrejistre nan lè New York \(ET\): 2026-12-27 13:00/)).toBeTruthy();
  fireEvent.click(screen.getByRole("button",{name:"Mete ajou rezilta"}));
@@ -153,7 +159,8 @@ it("publishes Brasília times in canonical ET and preserves existing results dur
  expect(JSON.parse(patch![1].body)).toEqual({location:"Georgia",drawDate:"2026-12-27",drawTime:"13:00",firstLo:"669",secondLo:"12",thirdLo:"37",receiptStart:"2026-12-27T12:30"});
  fireEvent.change(screen.getByLabelText("Dat tiraj"),{target:{value:"2026-12-27"}});
  fireEvent.change(screen.getByLabelText("Lè tiraj (Brasília)"),{target:{value:"15:10"}});
- fireEvent.change(screen.getByLabelText(/Fich ki konsène tiraj la/),{target:{value:"2026-12-27T15:00"}});
+ fireEvent.change(screen.getByLabelText("Dat kòmansman fich"),{target:{value:"2026-12-27"}});
+ fireEvent.change(screen.getByLabelText("Lè kòmansman fich (Brasília)"),{target:{value:"15:00"}});
  fireEvent.change(screen.getByRole('textbox',{name:/Premye Lò/}),{target:{value:"103"}});
  fireEvent.change(screen.getByRole('textbox',{name:/Dezyèm Lò/}),{target:{value:"04"}});
  fireEvent.change(screen.getByRole('textbox',{name:/Twazyèm Lò/}),{target:{value:"06"}});
@@ -162,4 +169,24 @@ it("publishes Brasília times in canonical ET and preserves existing results dur
  await screen.findByText(/Rezilta a pibliye avèk siksè/);
  const post=fetchMock.mock.calls.find(([,init])=>init?.method==="POST");
  expect(JSON.parse(post![1].body)).toEqual({location:"Georgia",drawDate:"2026-12-27",drawTime:"13:10",firstLo:"103",secondLo:"04",thirdLo:"06",receiptStart:"2026-12-27T13:00"});
+});
+
+
+it("warns rather than showing success if saved response lost the confirmed receipt start",async()=>{
+ localStorage.setItem("token","test-admin");
+ fetchMock.mockImplementation(async(_url:string,init?:RequestInit)=>new Response(JSON.stringify(
+   init?.method==="POST"?{...result,receiptStart:null}:{items:[],hasMore:false}),{status:init?.method==="POST"?201:200}));
+ render(<MemoryRouter><AdminDrawResults/></MemoryRouter>);
+ fireEvent.change(screen.getByLabelText("Kote"),{target:{value:"Florida"}});
+ fireEvent.change(screen.getByLabelText("Dat tiraj"),{target:{value:"2026-12-26"}});
+ fireEvent.change(screen.getByLabelText("Lè tiraj (ET)"),{target:{value:"23:45"}});
+ fireEvent.change(screen.getByLabelText("Lè kòmansman fich (ET)"),{target:{value:"15:30"}});
+ fireEvent.change(screen.getByRole('textbox',{name:/Premye Lò/}),{target:{value:"669"}});
+ fireEvent.change(screen.getByRole('textbox',{name:/Dezyèm Lò/}),{target:{value:"12"}});
+ fireEvent.change(screen.getByRole('textbox',{name:/Twazyèm Lò/}),{target:{value:"37"}});
+ fireEvent.click(screen.getByRole("button",{name:"Verifye rezilta a"}));
+ fireEvent.click(screen.getByRole("button",{name:"Pibliye rezilta"}));
+ expect(await screen.findByText(/Peryòd fich la pa anrejistre/)).toBeInTheDocument();
+ expect(screen.queryByText(/Rezilta a pibliye avèk siksè/)).toBeNull();
+ expect(screen.getByRole("heading",{name:"Modifye rezilta"})).toBeTruthy();
 });

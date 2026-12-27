@@ -63,3 +63,11 @@
 
 .receiptWindow select{box-sizing:border-box;min-height:44px;width:100%;min-width:0;background:#0e192b;color:#fff;font:inherit;padding:.55rem;border-radius:.5rem;border:1px solid #48607c;color-scheme:dark}
 .conversion{color:#ffe3a4!important;font-weight:750!important}
+
+.requiredWindow{border-color:#dbb65f;padding:1rem}
+.requiredWindow h2{font-size:1rem;margin:0;color:#ffe3a4}
+.windowFields{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:.8rem 0}
+.receiptWindow .historyOnly{display:flex;flex-direction:row;align-items:center;gap:.55rem;font-weight:500;font-size:.8rem;color:#c3d0e2;margin-top:.8rem}
+.receiptWindow .historyOnly input{width:20px;height:20px;min-height:20px;flex:none;accent-color:#f4ca73;padding:0}
+.receiptWindow .windowWarning{font-weight:750;color:#ffdc91}
+@media(max-width:560px){.windowFields{grid-template-columns:1fr}.windowFields input{font-size:16px}}

@@ -10,6 +10,7 @@ export default function AdminDrawResults(){
   const [zone,setZone]=useState<DrawTimeZone>(preferredDrawTimeZone);
   const [form,setForm]=useState<DrawInput>(()=>emptyForm(zone));
   const [review,setReview]=useState<DrawInput|null>(null);
+  const [historyOnly,setHistoryOnly]=useState(false);
   const [editingId,setEditingId]=useState<number|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -25,6 +26,8 @@ export default function AdminDrawResults(){
   const mutation=useRef(false);
   const canonical=convertDrawForm(form,zone,EASTERN);
   const valid=canonical!==null&&validDrawInput(canonical);
+  const ready=valid&&(historyOnly||Boolean(canonical?.receiptStart));
+  const [startDate,startTime]=(form.receiptStart||form.drawDate+"T").split("T");
   const localLabel=zoneShort(zone);
   function changeZone(next:DrawTimeZone){
     if(next===zone)return;
@@ -55,7 +58,7 @@ export default function AdminDrawResults(){
     setForm(previous=>({...previous,[key]:value}));setReview(null);setError("");setSaved(null);
   }
   function resetForm(){
-    setEditingId(null);setReview(null);setError("");
+    setEditingId(null);setReview(null);setError("");setHistoryOnly(false);
     setForm(previous=>({...emptyForm(zone),location:previous.location,drawDate:previous.drawDate}));
   }
   function edit(row:DrawResult){
@@ -66,12 +69,12 @@ export default function AdminDrawResults(){
     // Keep it in ET and let the admin correct the original time explicitly.
     if(!converted){setZone(EASTERN);saveDrawTimeZone(EASTERN);}
     setForm(converted??original);
-    setEditingId(row.id);setReview(null);setError("");setSaved(null);setDeleting(null);setDeletionNotice("");
+    setHistoryOnly(false);setEditingId(row.id);setReview(null);setError("");setSaved(null);setDeleting(null);setDeletionNotice("");
     window.scrollTo({top:0,behavior:"smooth"});
   }
   function prepare(event:FormEvent){
     event.preventDefault();setError("");setSaved(null);
-    if(!valid||!canonical){setError("Verifye tout chan yo anvan ou kontinye.");return;}
+    if(!ready||!canonical){setError("Verifye tout chan yo, sitou dat ak lè kòmansman fich yo.");return;}
     setReview({...canonical});
   }
   async function publish(){
@@ -80,7 +83,12 @@ export default function AdminDrawResults(){
     const edited=editingId!==null;
     try{
       const row=edited?await updateDrawResult(editingId!,review):await publishDrawResult(review);
-      setSaved({row,edited});setReview(null);setEditingId(null);
+      if ((row.receiptStart??null)!==(review.receiptStart??null)) {
+        setEditingId(row.id);setReview(null);setRefresh(n=>n+1);
+        setError("Peryòd fich la pa anrejistre. Verifye li epi mete rezilta a ajou.");
+        return;
+      }
+      setSaved({row,edited});setReview(null);setEditingId(null);setHistoryOnly(false);
       setForm(previous=>({...previous,firstLo:"",secondLo:"",thirdLo:"",receiptStart:null}));
       setRefresh(n=>n+1);
     }catch(err){setError(err instanceof Error?err.message:"Rezilta a pa pibliye. Eseye ankò.");}
@@ -123,19 +131,31 @@ export default function AdminDrawResults(){
           <label>Dat tiraj<input type="date" required value={form.drawDate} max={todayInZone(zone)} disabled={busy} onChange={e=>update("drawDate",e.target.value)}/></label>
           <label>Lè tiraj ({localLabel})<input type="time" required value={form.drawTime} disabled={busy} onChange={e=>update("drawTime",e.target.value)}/></label>
         </div>
-        <div className={styles.receiptWindow}>
-          <label>Fich ki konsène tiraj la <span>Dat ak lè kòmansman ({localLabel})</span>
-            <input type="datetime-local" value={form.receiptStart??""} disabled={busy}
-              onChange={e=>update("receiptStart",e.target.value||null)}/>
-          </label>
-          <p>Fich ki fèt depi dat/lè sa a jouk avan lè tiraj la ap ka montre gain Bòlèt yo. Kite li vid si peryòd la poko verifye.</p>
-        </div>
+        <section className={styles.receiptWindow+" "+styles.requiredWindow} aria-label="Fich ki konsène tiraj la">
+          <h2>Fich ki konsène tiraj la</h2>
+          <p>Chwazi dat ak lè kòmansman peryòd fich la. Fich yo dwe fèt nan peryòd sa a, anvan tiraj la.</p>
+          <div className={styles.windowFields}>
+            <label>Dat kòmansman fich
+              <input type="date" required={!historyOnly} value={startDate||""} disabled={busy||historyOnly}
+                onChange={e=>update("receiptStart",e.target.value+"T"+(startTime||""))}/>
+            </label>
+            <label>Lè kòmansman fich ({localLabel})
+              <input type="time" required={!historyOnly} value={startTime||""} disabled={busy||historyOnly}
+                onChange={e=>update("receiptStart",(startDate||form.drawDate)+"T"+e.target.value)}/>
+            </label>
+          </div>
+          {!historyOnly&&!startTime&&<p className={styles.windowWarning}>Obligatwa pou rezilta a parèt sou fich yo.</p>}
+          <label className={styles.historyOnly}><input type="checkbox" checked={historyOnly} disabled={busy} onChange={e=>{
+            setHistoryOnly(e.target.checked);setReview(null);setError("");setSaved(null);
+            if(e.target.checked)setForm(previous=>({...previous,receiptStart:null}));
+          }}/> Pibliye nan lis rezilta a sèlman (pa konekte ak fich)</label>
+        </section>
         <div className={styles.formGrid}>
           <label>Premye Lò <span>3 chif (669 → 6 69)</span><input required type="text" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} value={form.firstLo} disabled={busy} onChange={e=>update("firstLo",e.target.value.replace(/\D/g,"").slice(0,3))} placeholder="000"/></label>
           <label>Dezyèm Lò <span>2 chif</span><input required type="text" inputMode="numeric" pattern="[0-9]{2}" maxLength={2} value={form.secondLo} disabled={busy} onChange={e=>update("secondLo",e.target.value.replace(/\D/g,"").slice(0,2))} placeholder="00"/></label>
           <label>Twazyèm Lò <span>2 chif</span><input required type="text" inputMode="numeric" pattern="[0-9]{2}" maxLength={2} value={form.thirdLo} disabled={busy} onChange={e=>update("thirdLo",e.target.value.replace(/\D/g,"").slice(0,2))} placeholder="00"/></label>
         </div>
-        {form.drawDate&&form.drawTime&&!canonical&&<p className={styles.error} role="alert">Dat oswa lè sa a pa valab nan zòn {zoneLabel(zone)}.</p>}
+        {form.drawDate&&form.drawTime&&!canonical&&(!form.receiptStart||Boolean(startDate&&startTime))&&<p className={styles.error} role="alert">Dat oswa lè sa a pa valab nan zòn {zoneLabel(zone)}.</p>}
         {valid&&canonical&&<div className={styles.preview}>
           <h2>Aperçu</h2><p>{form.location} · {displayDrawDate(form.drawDate)} · {displayDrawTime(form.drawTime)} ({localLabel})</p>
           {zone!==EASTERN&&<p className={styles.conversion}>Lè New York (ET): {canonical.drawDate} · {canonical.drawTime}</p>}
@@ -143,8 +163,8 @@ export default function AdminDrawResults(){
           <div className={styles.previewBalls}><DrawNumbers firstLo={form.firstLo} secondLo={form.secondLo} thirdLo={form.thirdLo}/></div>
         </div>}
         {error&&<p className={styles.error} role="alert">{error}</p>}
-        {saved&&<p className={styles.success} role="status">{saved.edited?"Rezilta a modifye avèk siksè pou ":"Rezilta a pibliye avèk siksè pou "}{saved.row.location}. <Link to={"/rezilta?location="+encodeURIComponent(saved.row.location)}>Gade rezilta a →</Link></p>}
-        {!review&&<button className={styles.primary} type="submit" disabled={!valid||busy}>Verifye rezilta a</button>}
+        {saved&&<p className={styles.success} role="status">{saved.edited?"Rezilta a modifye avèk siksè pou ":"Rezilta a pibliye avèk siksè pou "}{saved.row.location}. <Link to={"/rezilta?location="+encodeURIComponent(saved.row.location)}>Gade rezilta a →</Link>{saved.row.receiptStart&&<> · Peryòd fich anrejistre: {saved.row.receiptStart.replace("T"," ")} (ET)</>}</p>}
+        {!review&&<button className={styles.primary} type="submit" disabled={!ready||busy}>Verifye rezilta a</button>}
         {review&&<div className={styles.review} role="group" aria-label="Konfime rezilta">
           <p>Èske twa Lò yo ak dat/lè tiraj la kòrèk? Yon fwa {editingId===null?"pibliye":"modifye"}, kliyan yo ap wè rezilta sa a.</p>
           {zone!==EASTERN&&<p>Antre nan lè {zoneLabel(zone)}: {form.drawDate} {form.drawTime}. Anrejistre nan lè New York (ET): {review.drawDate} {review.drawTime}.</p>}
