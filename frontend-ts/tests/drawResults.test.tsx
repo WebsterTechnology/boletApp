@@ -125,3 +125,41 @@ it("includes a verified receipt start only when the administrator explicitly set
  const post=fetchMock.mock.calls.find(([,init])=>init?.method==="POST");
  expect(JSON.parse(post![1].body).receiptStart).toBe(configured.receiptStart);
 });
+
+it("publishes Brasília times in canonical ET and preserves existing results during edits",async()=>{
+ localStorage.setItem("token","test-admin");
+ vi.spyOn(window,"scrollTo").mockImplementation(()=>{});
+ const old={...result,location:"Georgia",drawDate:"2026-12-27",drawTime:"13:00",receiptStart:"2026-12-27T12:30"};
+ let records=[old];
+ fetchMock.mockImplementation(async(url:string,init?:RequestInit)=>{
+   if(init?.method==="PATCH"){
+      const row={...JSON.parse(String(init.body)),id:1};records=[row];return new Response(JSON.stringify(row),{status:200});
+   }
+   if(init?.method==="POST"){return new Response(JSON.stringify({...JSON.parse(String(init.body)),id:2}),{status:201});}
+   const location=new URL(url).searchParams.get("location");return new Response(JSON.stringify({items:records.filter(r=>r.location===location),hasMore:false}),{status:200});
+ });
+ render(<MemoryRouter><AdminDrawResults/></MemoryRouter>);
+ fireEvent.change(screen.getByLabelText("Zòn lè pou antre rezilta"),{target:{value:"America/Sao_Paulo"}});
+ fireEvent.change(screen.getByLabelText("Kote"),{target:{value:"Georgia"}});
+ await screen.findByRole("button",{name:"Modifye"});
+ fireEvent.click(screen.getByRole("button",{name:"Modifye"}));
+ expect(screen.getByLabelText("Lè tiraj (Brasília)")).toHaveValue("15:00");
+ expect(screen.getByLabelText(/Fich ki konsène tiraj la/)).toHaveValue("2026-12-27T14:30");
+ fireEvent.click(screen.getByRole("button",{name:"Verifye rezilta a"}));
+ expect(screen.getByText(/Anrejistre nan lè New York \(ET\): 2026-12-27 13:00/)).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Mete ajou rezilta"}));
+ await screen.findByText(/Rezilta a modifye avèk siksè/);
+ const patch=fetchMock.mock.calls.find(([,init])=>init?.method==="PATCH");
+ expect(JSON.parse(patch![1].body)).toEqual({location:"Georgia",drawDate:"2026-12-27",drawTime:"13:00",firstLo:"669",secondLo:"12",thirdLo:"37",receiptStart:"2026-12-27T12:30"});
+ fireEvent.change(screen.getByLabelText("Dat tiraj"),{target:{value:"2026-12-27"}});
+ fireEvent.change(screen.getByLabelText("Lè tiraj (Brasília)"),{target:{value:"15:10"}});
+ fireEvent.change(screen.getByLabelText(/Fich ki konsène tiraj la/),{target:{value:"2026-12-27T15:00"}});
+ fireEvent.change(screen.getByRole('textbox',{name:/Premye Lò/}),{target:{value:"103"}});
+ fireEvent.change(screen.getByRole('textbox',{name:/Dezyèm Lò/}),{target:{value:"04"}});
+ fireEvent.change(screen.getByRole('textbox',{name:/Twazyèm Lò/}),{target:{value:"06"}});
+ fireEvent.click(screen.getByRole("button",{name:"Verifye rezilta a"}));
+ fireEvent.click(screen.getByRole("button",{name:"Pibliye rezilta"}));
+ await screen.findByText(/Rezilta a pibliye avèk siksè/);
+ const post=fetchMock.mock.calls.find(([,init])=>init?.method==="POST");
+ expect(JSON.parse(post![1].body)).toEqual({location:"Georgia",drawDate:"2026-12-27",drawTime:"13:10",firstLo:"103",secondLo:"04",thirdLo:"06",receiptStart:"2026-12-27T13:00"});
+});

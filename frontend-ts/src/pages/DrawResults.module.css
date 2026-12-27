@@ -60,3 +60,6 @@
 .receiptWindow label span,.receiptWindow p{font-size:.76rem;color:#b7c4d8;font-weight:500}
 .receiptWindow input{box-sizing:border-box;min-height:44px;width:100%;min-width:0;background:#0e192b;color:#fff;font:inherit;padding:.55rem;border-radius:.5rem;border:1px solid #48607c;color-scheme:dark}
 .receiptWindow p{margin:.5rem 0 0}
+
+.receiptWindow select{box-sizing:border-box;min-height:44px;width:100%;min-width:0;background:#0e192b;color:#fff;font:inherit;padding:.55rem;border-radius:.5rem;border:1px solid #48607c;color-scheme:dark}
+.conversion{color:#ffe3a4!important;font-weight:750!important}
