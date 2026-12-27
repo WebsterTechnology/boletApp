@@ -376,10 +376,9 @@ export default function Fich() {
   return (
     <div className={styles.page}>
       <header className={styles.heading}>
-        <span className={styles.eyebrow}>HTNovaTech</span>
         <h2>Fich Pari Mwen Yo</h2>
         <div className={styles.controls}>
-          <button onClick={() => load()} disabled={loading} className={styles.refresh}>{loading ? "Chajman..." : "↻ Rafrechi"}</button>
+          <button onClick={() => load()} disabled={loading} className={styles.refresh}>{loading ? "Chajman..." : "Rafrechi"}</button>
           <div className={styles.summary}>Total: {totalPwen} p</div>
         </div>
       </header>
@@ -444,7 +443,6 @@ export default function Fich() {
                 aria-label={`Fich ${receipt.location} ${receipt.receiptId.slice(0, 8)}`}
               >
                 <header className={styles.receiptHeader}>
-                  <span className={styles.brand}>HTNOVATECH · FICH PARI</span>
                   <div className={styles.location}>{receipt.location}</div>
                   <div className={styles.reference}>Receipt #{receipt.receiptId.slice(0, 8)}</div>
                   <span className={styles.badge} style={{ background: STATUS_COLORS[receipt.status] || "#6b7280" }}>
@@ -453,7 +451,6 @@ export default function Fich() {
                 </header>
                 <div className={styles.perforation} />
 
-                {result&&<div className={styles.drawInfo}>Tiraj: {displayDrawDate(result.drawDate)} · {displayDrawTime(result.drawTime)} ET</div>}
                 {GAME_ORDER.map((type) => {
                   const bets =
                     grouped[type] || [];
@@ -464,13 +461,13 @@ export default function Fich() {
                   return (
                     <section key={type} className={styles.game}>
                       <h3>{GAME_LABELS[type]}</h3>
-                      <div className={styles.rowLabels}><span>Nimewo</span><span>Pwen</span></div>
                       {bets.map((bet) => {
                         const winning = matches.get(bet) || [];
                         return <div key={bet.id} className={styles.betRow+(winning.length?" "+styles.winner:"")}>
                           <span className={styles.number}>{getNumbers(bet)}
                             {winning.map(lo=><span className={styles.position} key={lo.position}>{lo.position}</span>)}
                           </span>
+                          <span className={styles.equals} aria-hidden="true">=</span>
                           <strong className={styles.amount}>{winning.length ? winning.map(lo=><span className={styles.calculation} key={lo.position}>{getPwen(bet)} × {lo.multiplier} = {lo.gain}</span>) : getPwen(bet)}</strong>
                         </div>;
                       })}
@@ -479,17 +476,19 @@ export default function Fich() {
                 })}
 
                 {gain>0&&<div className={styles.gain}>
-                  <div>Gain Total Bòlèt<small>{ambiguous?"Menm nimewo nan plizyè Lò. Verifye gain.":"Gain kalkile · se pa yon peman"}</small></div>
-                  {!ambiguous&&<strong>{gain} p</strong>}
+                  <div className={styles.gainLine}>Gain Total Bòlèt {!ambiguous&&<strong>{gain} p</strong>}</div>
+                  <small>{ambiguous?"Menm nimewo nan plizyè Lò. Verifye gain.":"Gain kalkile · se pa yon peman"}</small>
                 </div>}
                 <div className={styles.perforation} />
                 <div className={styles.receiptTotal}>
-                  <span>Total</span><strong>{receiptTotal} <small>p</small></strong>
+                  <span>*Total </span><strong>{receiptTotal}</strong><span>*</span>
                 </div>
                 <div className={styles.perforation} />
                 <div className={styles.dateInfo}>
-                  <div>{fmtDate(receipt.createdAt)} · {fmtTime(receipt.createdAt)} ET</div>
+                  <div>{fmtDate(receipt.createdAt)}</div>
+                  <div>{fmtTime(receipt.createdAt)} ET</div>
                   <div>LoteNetsoft</div>
+                  {result&&<div className={styles.drawInfo}>Tiraj: {displayDrawDate(result.drawDate)} · {displayDrawTime(result.drawTime)} ET</div>}
                 </div>
 
                 {/* ===== VERIFY NOTICE (included in the PNG) ===== */}
