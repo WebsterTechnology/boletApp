@@ -142,6 +142,7 @@ const BurgerMenu = () => {
             <>
               <li className={styles.separator} />
               <li className={styles.sectionTitle}><FaCrown /> Admin</li>
+              <li><Link to="/admin/rezilta" className={styles.item} onClick={closeMenu}><FaCalendar /> Ajoute rezilta</Link></li>
               <li>
                 <Link to="/admin/dashboard" className={styles.item} onClick={closeMenu}>
                   <FaCrown /> Dashboard

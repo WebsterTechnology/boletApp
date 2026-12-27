@@ -23,6 +23,8 @@ import ChatWidget from "./components/ChatWidget";
 import Balans from "./pages/Balans";
 import SolPage from "./pages/SolPage";
 import DeveloperMaintenance from "./pages/DeveloperMaintenance";
+import DrawResults from "./pages/DrawResults";
+import AdminDrawResults from "./pages/AdminDrawResults";
 
 // -------- Guard (supports admin-only) --------
 function ProtectedRoute({ children, requireAdmin = false }: { children: ReactNode; requireAdmin?: boolean }) {
@@ -144,6 +146,8 @@ function App() {
 
       <Routes>
         <Route path="/" element={<Home openLogin={openLogin} />} />
+        <Route path="/rezilta" element={<DrawResults />} />
+        <Route path="/admin/rezilta" element={<ProtectedRoute requireAdmin><AdminDrawResults /></ProtectedRoute>} />
 
         <Route path="/complete-profile" element={<ProtectedRoute><CompleteProfile /></ProtectedRoute>} />
 

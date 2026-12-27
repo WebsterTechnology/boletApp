@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import "./AdminDashboard.css";
 import axios, { isAxiosError } from "axios";
 import AdminChat from "../components/AdminChat";
+import { Link } from "react-router-dom";
 import type {
   AdminUser,
   DisabledLocationsResponse,
@@ -381,6 +382,7 @@ const filteredUsers = useMemo(() => {
   return (
     <div className="admin-dashboard">
       <h2>👑 Admin Dashboard</h2>
+      <section className="admin-accordion-section"><Link to="/admin/rezilta" className="admin-section-toggle" style={{display:"flex",textDecoration:"none"}}><span>📋 Ajoute rezilta Bòlèt</span><span>→</span></Link></section>
       <AdminChat />
       <section className="admin-accordion-section">
         <button className="admin-section-toggle" type="button" aria-expanded={borrowRequestsOpen}
