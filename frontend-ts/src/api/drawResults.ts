@@ -63,3 +63,18 @@ export async function publishDrawResult(input: DrawInput): Promise<DrawResult> {
     body: JSON.stringify(input),
   }));
 }
+export async function updateDrawResult(id: number, input: DrawInput): Promise<DrawResult> {
+  const token = localStorage.getItem("token");
+  if (!token) throw new Error("Tanpri konekte kòm administratè.");
+  return readResponse(await fetch(API + "/api/draw-results/" + id, {
+    method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify(input),
+  }));
+}
+export async function deleteDrawResult(id: number): Promise<void> {
+  const token = localStorage.getItem("token");
+  if (!token) throw new Error("Tanpri konekte kòm administratè.");
+  await readResponse(await fetch(API + "/api/draw-results/" + id, {
+    method: "DELETE", headers: { Authorization: "Bearer " + token },
+  }));
+}

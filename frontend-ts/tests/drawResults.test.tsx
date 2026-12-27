@@ -39,23 +39,68 @@ describe("Rezilta Bòlèt",()=>{
  });
  it("admin previews numbers and explicitly confirms before the display-only publish",async()=>{
    localStorage.setItem("token","test-admin");
-   fetchMock.mockResolvedValue(new Response(JSON.stringify(result),{status:201}));
+   fetchMock.mockImplementation(async(url:string,init?:RequestInit)=>new Response(
+     JSON.stringify(init?.method==="POST"?result:{items:[],hasMore:false}),{status:init?.method==="POST"?201:200}));
    render(<MemoryRouter><AdminDrawResults/></MemoryRouter>);
    fireEvent.change(screen.getByLabelText("Kote"),{target:{value:"Florida"}});
    fireEvent.change(screen.getByLabelText("Dat tiraj"),{target:{value:"2026-12-26"}});
    fireEvent.change(screen.getByLabelText("Lè tiraj (ET)"),{target:{value:"23:45"}});
-   fireEvent.change(screen.getByLabelText(/Premye Lò/),{target:{value:"669"}});
-   fireEvent.change(screen.getByLabelText(/Dezyèm Lò/),{target:{value:"12"}});
-   fireEvent.change(screen.getByLabelText(/Twazyèm Lò/),{target:{value:"37"}});
+   fireEvent.change(screen.getByRole('textbox',{name:/Premye Lò/}),{target:{value:"669"}});
+   fireEvent.change(screen.getByRole('textbox',{name:/Dezyèm Lò/}),{target:{value:"12"}});
+   fireEvent.change(screen.getByRole('textbox',{name:/Twazyèm Lò/}),{target:{value:"37"}});
    expect(screen.getByText("69")).toBeTruthy();
    fireEvent.click(screen.getByRole("button",{name:"Verifye rezilta a"}));
-   expect(fetchMock).not.toHaveBeenCalled();
+   expect(fetchMock.mock.calls.filter(([,init])=>init?.method==="POST")).toHaveLength(0);
    const review=screen.getByRole("group",{name:"Konfime rezilta"});
    fireEvent.click(within(review).getByRole("button",{name:"Pibliye rezilta"}));
    await waitFor(()=>expect(screen.getByText(/Rezilta a pibliye avèk siksè/)).toBeTruthy());
-   expect(fetchMock).toHaveBeenCalledTimes(1);
-   const [,init]=fetchMock.mock.calls[0];
+   const posts=fetchMock.mock.calls.filter(([,init])=>init?.method==="POST");
+   expect(posts).toHaveLength(1);
+   const [,init]=posts[0];
    expect(init.headers.Authorization).toBe("Bearer test-admin");
    expect(JSON.parse(init.body)).toEqual({location:"Florida",drawDate:"2026-12-26",drawTime:"23:45",firstLo:"669",secondLo:"12",thirdLo:"37"});
  });
+});
+
+it("administrator can edit or delete a published result only after explicit review",async()=>{
+ localStorage.setItem("token","test-admin");
+ vi.spyOn(window,"scrollTo").mockImplementation(()=>{});
+ let records=[result];
+ fetchMock.mockImplementation(async(url:string,init?:RequestInit)=>{
+   if(init?.method==="PATCH"){
+     const row={...JSON.parse(String(init.body)),id:1};
+     records=[row];
+     return new Response(JSON.stringify(row),{status:200});
+   }
+   if(init?.method==="DELETE"){
+     records=[];
+     return new Response(null,{status:204});
+   }
+   const location=new URL(url).searchParams.get("location");
+   return new Response(JSON.stringify({items:records.filter(r=>r.location===location),hasMore:false}),{status:200});
+ });
+ render(<MemoryRouter><AdminDrawResults/></MemoryRouter>);
+ fireEvent.change(screen.getByLabelText("Kote"),{target:{value:"Florida"}});
+ await screen.findByRole("button",{name:"Modifye"});
+ fireEvent.click(screen.getByRole("button",{name:"Modifye"}));
+ expect(screen.getByRole("heading",{name:"Modifye rezilta"})).toBeTruthy();
+ expect(screen.getByRole('textbox',{name:/Premye Lò/})).toHaveValue("669");
+ fireEvent.change(screen.getByRole('textbox',{name:/Premye Lò/}),{target:{value:"006"}});
+ fireEvent.click(screen.getByRole("button",{name:"Verifye rezilta a"}));
+ expect(fetchMock.mock.calls.filter(([,init])=>init?.method==="PATCH")).toHaveLength(0);
+ fireEvent.click(screen.getByRole("button",{name:"Mete ajou rezilta"}));
+ await screen.findByText(/Rezilta a modifye avèk siksè/);
+ await waitFor(()=>expect(screen.getByText("06",{exact:true})).toBeTruthy());
+ const patches=fetchMock.mock.calls.filter(([,init])=>init?.method==="PATCH");
+ expect(patches).toHaveLength(1);
+ expect(JSON.parse(patches[0][1].body).firstLo).toBe("006");
+ fireEvent.click(screen.getByRole("button",{name:"Efase"}));
+ expect(fetchMock.mock.calls.filter(([,init])=>init?.method==="DELETE")).toHaveLength(0);
+ fireEvent.click(within(screen.getByRole("group",{name:"Konfime efase rezilta"})).getByRole("button",{name:"Anile"}));
+ expect(fetchMock.mock.calls.filter(([,init])=>init?.method==="DELETE")).toHaveLength(0);
+ fireEvent.click(screen.getByRole("button",{name:"Efase"}));
+ fireEvent.click(screen.getByRole("button",{name:"Wi, efase rezilta a"}));
+ await screen.findByText("Rezilta a efase nan lis piblik la.");
+ await screen.findByText("Pa gen rezilta pibliye pou kote sa a.");
+ expect(fetchMock.mock.calls.filter(([,init])=>init?.method==="DELETE")).toHaveLength(1);
 });
