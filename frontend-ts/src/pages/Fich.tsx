@@ -3,6 +3,9 @@ import axios from "axios";
 import { toBlob } from "html-to-image";
 import { FiShare2 } from "react-icons/fi";
 import type { MyBetItem, MyBetsResponse } from "../api/types";
+import styles from "./Fich.module.css";
+import { matchedBolet } from "../utils/receiptResults";
+import { displayDrawDate, displayDrawTime } from "../api/drawResults";
 
 /** A row from /api/bets/me. The optional fields are legacy names the helpers also accept. */
 type BetRow = Partial<MyBetItem> & {
@@ -74,13 +77,14 @@ const normalizeType = (type = "") =>
 
 const fmtDate = (d: DateInput) => {
   if (!d) return "-";
-  return new Date(d).toLocaleDateString();
+  return new Date(d).toLocaleDateString("en-GB", { timeZone: "America/New_York" });
 };
 
 const fmtTime = (d: DateInput) => {
   if (!d) return "-";
 
-  return new Date(d).toLocaleTimeString([], {
+  return new Date(d).toLocaleTimeString("en-GB", {
+    timeZone: "America/New_York",
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -196,20 +200,23 @@ export default function Fich() {
   const [totalPwen, setTotalPwen] = useState(0);
 
   const mounted = useRef(true);
+  const loadSequence = useRef(0);
   useEffect(() => {
+    mounted.current = true;
     return () => {
       mounted.current = false;
     };
   }, []);
 
   const load = async ({ silent = false } = {}) => {
+    const sequence = ++loadSequence.current;
     if (!silent) setLoading(true);
 
     try {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        if (mounted.current) {
+        if (mounted.current && sequence === loadSequence.current) {
           setItems([]);
           setTotalPwen(0);
         }
@@ -227,7 +234,7 @@ export default function Fich() {
 
       const data = res.data || {};
 
-      if (mounted.current) {
+      if (mounted.current && sequence === loadSequence.current) {
         setItems(
           Array.isArray(data.items)
             ? data.items
@@ -241,12 +248,12 @@ export default function Fich() {
     } catch (err) {
       console.error(err);
 
-      if (mounted.current) {
+      if (mounted.current && sequence === loadSequence.current) {
         setItems([]);
         setTotalPwen(0);
       }
     } finally {
-      if (!silent && mounted.current) {
+      if (mounted.current && sequence === loadSequence.current) {
         setLoading(false);
       }
     }
@@ -367,60 +374,15 @@ export default function Fich() {
   };
 
   return (
-    <div
-      style={{
-        padding: "16px",
-        background: "#000",
-        minHeight: "100vh",
-      }}
-    >
-      <h2
-        style={{
-          color: "#fff",
-          textAlign: "center",
-          marginBottom: 14,
-        }}
-      >
-        Fich Pari Mwen Yo
-      </h2>
-
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          gap: 12,
-          marginBottom: 20,
-        }}
-      >
-        <button
-          onClick={() => load()}
-          disabled={loading}
-          style={{
-            background: "#ffc107",
-            border: "none",
-            borderRadius: 10,
-            padding: "10px 16px",
-            fontWeight: "bold",
-            cursor: "pointer",
-          }}
-        >
-          {loading
-            ? "Chajman..."
-            : "Rafrechi"}
-        </button>
-
-        <div
-          style={{
-            background: "#1f2937",
-            color: "#fff",
-            padding: "10px 16px",
-            borderRadius: 10,
-            fontWeight: "bold",
-          }}
-        >
-          Total: {totalPwen} p
+    <div className={styles.page}>
+      <header className={styles.heading}>
+        <span className={styles.eyebrow}>HTNovaTech</span>
+        <h2>Fich Pari Mwen Yo</h2>
+        <div className={styles.controls}>
+          <button onClick={() => load()} disabled={loading} className={styles.refresh}>{loading ? "Chajman..." : "↻ Rafrechi"}</button>
+          <div className={styles.summary}>Total: {totalPwen} p</div>
         </div>
-      </div>
+      </header>
 
       {loading ? (
         <p
@@ -441,13 +403,7 @@ export default function Fich() {
           Pa gen pari ankò.
         </p>
       ) : (
-        <div
-          style={{
-            display: "grid",
-            gap: 24,
-            justifyContent: "center",
-          }}
-        >
+        <div className={styles.receipts}>
           {receipts.map((receipt) => {
             const grouped: Record<string, BetRow[]> = {};
 
@@ -466,6 +422,11 @@ export default function Fich() {
               0
             );
 
+            const matches = new Map(receipt.bets.map(bet => [bet, matchedBolet(bet, receipt.location)]));
+            const gain = [...matches.values()].flat().reduce((sum, lo) => sum + lo.gain, 0);
+            const ambiguous = [...matches.values()].some(los => los.length > 1);
+            const result = receipt.bets.find(bet => bet.publishedDraw)?.publishedDraw;
+
             const cardKey = `${receipt.receiptId}:${receipt.location}`;
             const isSharing = sharingKey === cardKey;
 
@@ -479,75 +440,20 @@ export default function Fich() {
                     delete receiptRefs.current[cardKey];
                   }
                 }}
-                style={{
-                  width: "320px",
-                  background: "#fff",
-                  color: "#000",
-                  padding: "14px 16px",
-                  borderRadius: 6,
-                  fontFamily: "monospace",
-                  boxShadow:
-                    "0 8px 25px rgba(0,0,0,.35)",
-                }}
+                className={styles.receipt}
+                aria-label={`Fich ${receipt.location} ${receipt.receiptId.slice(0, 8)}`}
               >
-                <div
-                  style={{
-                    textAlign: "center",
-                    fontWeight: "bold",
-                    fontSize: 24,
-                  }}
-                >
-                  {receipt.location}
-                </div>
-
-                <div
-                  style={{
-                    textAlign: "center",
-                    fontSize: 12,
-                    color: "#666",
-                    marginBottom: 8,
-                  }}
-                >
-                  Receipt #{receipt.receiptId.slice(0, 8)}
-                </div>
-
-                {/* ===== STATUS ===== */}
-
-                <div
-                  style={{
-                    textAlign: "center",
-                    marginBottom: 10,
-                  }}
-                >
-                  <span
-                    style={{
-                      display: "inline-block",
-                      padding: "5px 16px",
-                      borderRadius: 20,
-                      background:
-                        STATUS_COLORS[
-                        receipt.status
-                        ] || "#6b7280",
-                      color: "#fff",
-                      fontWeight: "bold",
-                      fontSize: 13,
-                      letterSpacing: "0.5px",
-                    }}
-                  >
-                    {STATUS_LABELS[
-                      receipt.status
-                    ] || "ANNATANT"}
+                <header className={styles.receiptHeader}>
+                  <span className={styles.brand}>HTNOVATECH · FICH PARI</span>
+                  <div className={styles.location}>{receipt.location}</div>
+                  <div className={styles.reference}>Receipt #{receipt.receiptId.slice(0, 8)}</div>
+                  <span className={styles.badge} style={{ background: STATUS_COLORS[receipt.status] || "#6b7280" }}>
+                    {STATUS_LABELS[receipt.status] || "ANNATANT"}
                   </span>
-                </div>
+                </header>
+                <div className={styles.perforation} />
 
-                <div
-                  style={{
-                    borderTop:
-                      "2px dashed #000",
-                    margin: "8px 0",
-                  }}
-                />
-
+                {result&&<div className={styles.drawInfo}>Tiraj: {displayDrawDate(result.drawDate)} · {displayDrawTime(result.drawTime)} ET</div>}
                 {GAME_ORDER.map((type) => {
                   const bets =
                     grouped[type] || [];
@@ -556,95 +462,33 @@ export default function Fich() {
                     return null;
 
                   return (
-                    <div key={type}>
-                      <div
-                        style={{
-                          textAlign: "center",
-                          margin: "8px 0",
-                        }}
-                      >
-                        <span
-                          style={{
-                            background:
-                              "#102a63",
-                            color: "#fff",
-                            padding:
-                              "3px 12px",
-                            borderRadius: 4,
-                            fontWeight:
-                              "bold",
-                          }}
-                        >
-                          {GAME_LABELS[type]}
-                        </span>
-                      </div>
-
-                      {bets.map((bet) => (
-                        <div
-                          key={bet.id}
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns:
-                              "1fr auto auto",
-                            columnGap: 10,
-                            lineHeight:
-                              "22px",
-                          }}
-                        >
-                          <span>
-                            {getNumbers(bet)}
-                            
+                    <section key={type} className={styles.game}>
+                      <h3>{GAME_LABELS[type]}</h3>
+                      <div className={styles.rowLabels}><span>Nimewo</span><span>Pwen</span></div>
+                      {bets.map((bet) => {
+                        const winning = matches.get(bet) || [];
+                        return <div key={bet.id} className={styles.betRow+(winning.length?" "+styles.winner:"")}>
+                          <span className={styles.number}>{getNumbers(bet)}
+                            {winning.map(lo=><span className={styles.position} key={lo.position}>{lo.position}</span>)}
                           </span>
-
-                          <span>=</span>
-
-                          <strong>
-                            {getPwen(bet)}
-                          </strong>
-                        </div>
-                      ))}
-                    </div>
+                          <strong className={styles.amount}>{winning.length ? winning.map(lo=><span className={styles.calculation} key={lo.position}>{getPwen(bet)} × {lo.multiplier} = {lo.gain}</span>) : getPwen(bet)}</strong>
+                        </div>;
+                      })}
+                    </section>
                   );
                 })}
 
-                <div
-                  style={{
-                    borderTop:
-                      "2px dashed #000",
-                    margin: "10px 0",
-                  }}
-                />
-
-                <div
-                  style={{
-                    textAlign: "center",
-                    fontWeight: "bold",
-                    fontSize: 28,
-                  }}
-                >
-                  *Total {receiptTotal}*
+                {gain>0&&<div className={styles.gain}>
+                  <div>Gain Total Bòlèt<small>{ambiguous?"Menm nimewo nan plizyè Lò. Verifye gain.":"Gain kalkile · se pa yon peman"}</small></div>
+                  {!ambiguous&&<strong>{gain} p</strong>}
+                </div>}
+                <div className={styles.perforation} />
+                <div className={styles.receiptTotal}>
+                  <span>Total</span><strong>{receiptTotal} <small>p</small></strong>
                 </div>
-
-                <div
-                  style={{
-                    borderTop:
-                      "2px dashed #000",
-                    margin: "10px 0",
-                  }}
-                />                <div
-                  style={{
-                    textAlign: "center",
-                    fontSize: 12,
-                  }}
-                >
-                  <div>
-                    {fmtDate(receipt.createdAt)}
-                  </div>
-
-                  <div>
-                    {fmtTime(receipt.createdAt)}
-                  </div>
-
+                <div className={styles.perforation} />
+                <div className={styles.dateInfo}>
+                  <div>{fmtDate(receipt.createdAt)} · {fmtTime(receipt.createdAt)} ET</div>
                   <div>LoteNetsoft</div>
                 </div>
 

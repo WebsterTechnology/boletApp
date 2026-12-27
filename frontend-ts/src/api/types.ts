@@ -95,6 +95,8 @@ export interface MyBetItem {
   draw: string | null;
   status: BetStatus | string;
   createdAt: string;
+  /** Verified published draw for this receipt’s explicitly configured time window. */
+  publishedDraw?: import("./drawResults").DrawResult;
 }
 
 export interface MyBetsResponse {

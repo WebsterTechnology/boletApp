@@ -54,3 +54,9 @@
 .danger{border:1px solid #a85a60!important;background:#44272c!important;color:#ffd3d5!important;border-radius:.7rem;min-height:44px;font-weight:750;padding:.5rem .8rem}
 .danger:not(:disabled):hover{background:#70343e!important}
 .adminResult .review{margin-top:.7rem}
+
+.receiptWindow{border:1px solid #435976;background:#101d30;border-radius:.75rem;padding:.75rem}
+.receiptWindow label{display:flex;flex-direction:column;gap:.3rem;font-size:.9rem;font-weight:700}
+.receiptWindow label span,.receiptWindow p{font-size:.76rem;color:#b7c4d8;font-weight:500}
+.receiptWindow input{box-sizing:border-box;min-height:44px;width:100%;min-width:0;background:#0e192b;color:#fff;font:inherit;padding:.55rem;border-radius:.5rem;border:1px solid #48607c;color-scheme:dark}
+.receiptWindow p{margin:.5rem 0 0}

@@ -58,7 +58,7 @@ describe("Rezilta Bòlèt",()=>{
    expect(posts).toHaveLength(1);
    const [,init]=posts[0];
    expect(init.headers.Authorization).toBe("Bearer test-admin");
-   expect(JSON.parse(init.body)).toEqual({location:"Florida",drawDate:"2026-12-26",drawTime:"23:45",firstLo:"669",secondLo:"12",thirdLo:"37"});
+   expect(JSON.parse(init.body)).toEqual({location:"Florida",drawDate:"2026-12-26",drawTime:"23:45",firstLo:"669",secondLo:"12",thirdLo:"37",receiptStart:null});
  });
 });
 
@@ -103,4 +103,25 @@ it("administrator can edit or delete a published result only after explicit revi
  await screen.findByText("Rezilta a efase nan lis piblik la.");
  await screen.findByText("Pa gen rezilta pibliye pou kote sa a.");
  expect(fetchMock.mock.calls.filter(([,init])=>init?.method==="DELETE")).toHaveLength(1);
+});
+
+it("includes a verified receipt start only when the administrator explicitly sets it",async()=>{
+ localStorage.setItem("token","test-admin");
+ const configured={...result,receiptStart:"2026-12-26T15:30"};
+ fetchMock.mockImplementation(async(_url:string,init?:RequestInit)=>new Response(JSON.stringify(
+   init?.method==="POST"?configured:{items:[],hasMore:false}),{status:init?.method==="POST"?201:200}));
+ render(<MemoryRouter><AdminDrawResults/></MemoryRouter>);
+ fireEvent.change(screen.getByLabelText("Kote"),{target:{value:"Florida"}});
+ fireEvent.change(screen.getByLabelText("Dat tiraj"),{target:{value:"2026-12-26"}});
+ fireEvent.change(screen.getByLabelText("Lè tiraj (ET)"),{target:{value:"23:45"}});
+ fireEvent.change(screen.getByLabelText(/Fich ki konsène tiraj la/),{target:{value:configured.receiptStart}});
+ fireEvent.change(screen.getByRole('textbox',{name:/Premye Lò/}),{target:{value:"669"}});
+ fireEvent.change(screen.getByRole('textbox',{name:/Dezyèm Lò/}),{target:{value:"12"}});
+ fireEvent.change(screen.getByRole('textbox',{name:/Twazyèm Lò/}),{target:{value:"37"}});
+ fireEvent.click(screen.getByRole("button",{name:"Verifye rezilta a"}));
+ expect(screen.getByText(/Peryòd fich: 2026-12-26 15:30/)).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Pibliye rezilta"}));
+ await screen.findByText(/Rezilta a pibliye avèk siksè/);
+ const post=fetchMock.mock.calls.find(([,init])=>init?.method==="POST");
+ expect(JSON.parse(post![1].body).receiptStart).toBe(configured.receiptStart);
 });

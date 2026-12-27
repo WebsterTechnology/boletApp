@@ -4,7 +4,7 @@ import {drawLocations,easternDate,isDrawLocation,validDrawInput,publishDrawResul
 import DrawNumbers from "../components/DrawNumbers";
 import styles from "./DrawResults.module.css";
 
-const emptyForm=():DrawInput=>({location:"New York",drawDate:easternDate(),drawTime:"",firstLo:"",secondLo:"",thirdLo:""});
+const emptyForm=():DrawInput=>({location:"New York",drawDate:easternDate(),drawTime:"",firstLo:"",secondLo:"",thirdLo:"",receiptStart:null});
 export default function AdminDrawResults(){
   const [form,setForm]=useState<DrawInput>(emptyForm);
   const [review,setReview]=useState<DrawInput|null>(null);
@@ -49,8 +49,8 @@ export default function AdminDrawResults(){
     setForm(previous=>({...emptyForm(),location:previous.location,drawDate:previous.drawDate}));
   }
   function edit(row:DrawResult){
-    const {location,drawDate,drawTime,firstLo,secondLo,thirdLo}=row;
-    setForm({location,drawDate,drawTime,firstLo,secondLo,thirdLo});
+    const {location,drawDate,drawTime,firstLo,secondLo,thirdLo,receiptStart}=row;
+    setForm({location,drawDate,drawTime,firstLo,secondLo,thirdLo,receiptStart:receiptStart??null});
     setEditingId(row.id);setReview(null);setError("");setSaved(null);setDeleting(null);setDeletionNotice("");
     window.scrollTo({top:0,behavior:"smooth"});
   }
@@ -66,7 +66,7 @@ export default function AdminDrawResults(){
     try{
       const row=edited?await updateDrawResult(editingId!,review):await publishDrawResult(review);
       setSaved({row,edited});setReview(null);setEditingId(null);
-      setForm(previous=>({...previous,firstLo:"",secondLo:"",thirdLo:""}));
+      setForm(previous=>({...previous,firstLo:"",secondLo:"",thirdLo:"",receiptStart:null}));
       setRefresh(n=>n+1);
     }catch(err){setError(err instanceof Error?err.message:"Rezilta a pa pibliye. Eseye ankò.");}
     finally{mutation.current=false;setBusy(false);}
@@ -99,6 +99,13 @@ export default function AdminDrawResults(){
           <label>Dat tiraj<input type="date" required value={form.drawDate} max={easternDate()} disabled={busy} onChange={e=>update("drawDate",e.target.value)}/></label>
           <label>Lè tiraj (ET)<input type="time" required value={form.drawTime} disabled={busy} onChange={e=>update("drawTime",e.target.value)}/></label>
         </div>
+        <div className={styles.receiptWindow}>
+          <label>Fich ki konsène tiraj la <span>Dat ak lè kòmansman (ET)</span>
+            <input type="datetime-local" value={form.receiptStart??""} disabled={busy}
+              onChange={e=>update("receiptStart",e.target.value||null)}/>
+          </label>
+          <p>Fich ki fèt depi dat/lè sa a jouk avan lè tiraj la ap ka montre gain Bòlèt yo. Kite li vid si peryòd la poko verifye.</p>
+        </div>
         <div className={styles.formGrid}>
           <label>Premye Lò <span>3 chif (669 → 6 69)</span><input required type="text" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} value={form.firstLo} disabled={busy} onChange={e=>update("firstLo",e.target.value.replace(/\D/g,"").slice(0,3))} placeholder="000"/></label>
           <label>Dezyèm Lò <span>2 chif</span><input required type="text" inputMode="numeric" pattern="[0-9]{2}" maxLength={2} value={form.secondLo} disabled={busy} onChange={e=>update("secondLo",e.target.value.replace(/\D/g,"").slice(0,2))} placeholder="00"/></label>
@@ -113,6 +120,7 @@ export default function AdminDrawResults(){
         {!review&&<button className={styles.primary} type="submit" disabled={!valid||busy}>Verifye rezilta a</button>}
         {review&&<div className={styles.review} role="group" aria-label="Konfime rezilta">
           <p>Èske twa Lò yo ak dat/lè tiraj la kòrèk? Yon fwa {editingId===null?"pibliye":"modifye"}, kliyan yo ap wè rezilta sa a.</p>
+          {review.receiptStart?<p>Peryòd fich: {review.receiptStart.replace("T"," ")} → {review.drawDate} {review.drawTime} (ET).</p>:<p>Pa gen peryòd fich konfime; rezilta a ap parèt sèlman nan Rezilta Bòlèt.</p>}
           <button type="button" className={styles.primary} disabled={busy} onClick={()=>void publish()}>{busy?"Ap anrejistre…":editingId===null?"Pibliye rezilta":"Mete ajou rezilta"}</button>
           <button type="button" className={styles.refresh} disabled={busy} onClick={()=>setReview(null)}>Retounen</button>
         </div>}
@@ -131,6 +139,7 @@ export default function AdminDrawResults(){
         {history.map(row=><article className={styles.adminResult} key={row.id}>
           <p className={styles.adminResultDate}>{displayDrawDate(row.drawDate)} · {displayDrawTime(row.drawTime)}</p>
           <div className={styles.previewBalls}><DrawNumbers firstLo={row.firstLo} secondLo={row.secondLo} thirdLo={row.thirdLo}/></div>
+          {row.receiptStart&&<p className={styles.timeZone}>Fich depi {row.receiptStart.replace("T"," ")} (ET)</p>}
           <div className={styles.adminResultActions}>
             <button type="button" className={styles.refresh} disabled={busy} onClick={()=>edit(row)}>Modifye</button>
             <button type="button" className={styles.danger} disabled={busy} onClick={()=>{setDeleting(row);setDeletionNotice("");setHistoryError("");}}>Efase</button>
