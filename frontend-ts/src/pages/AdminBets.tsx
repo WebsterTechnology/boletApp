@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import "./AdminBets.css";
 import type { AdminBetItem, AdminBetsResponse } from "../api/types";
+import { matchedBolet } from "../utils/receiptResults";
+import { displayDrawDate, displayDrawTime, easternDate } from "../api/drawResults";
 
 /** An admin bet row. The optional fields are legacy names the helpers below also accept. */
 type BetRow = Partial<AdminBetItem> & {
@@ -62,24 +64,26 @@ const STATUS_LABELS: Record<string, string> = {
 const normalizeType = (type = "") =>
   String(type).toLowerCase().replace(/\s+/g, "");
 
-const fmtDate = (d: DateInput) => (!d ? "-" : new Date(d).toLocaleDateString());
+const fmtDate = (d: DateInput) => (!d ? "-" : new Date(d).toLocaleDateString("en-GB", {timeZone:"America/New_York"}));
 
 const fmtTime = (d: DateInput) =>
   !d
     ? "-"
     : new Date(d).toLocaleTimeString([], {
+        timeZone: "America/New_York",
         hour: "2-digit",
         minute: "2-digit",
       });
 
 const getDayKey = (d: DateInput) => {
   if (!d) return "unknown";
-  return new Date(d).toISOString().slice(0, 10);
+  return easternDate(new Date(d));
 };
 
 const getDayTitle = (d: DateInput) => {
   if (!d) return "Unknown Date";
   return new Date(d).toLocaleDateString(undefined, {
+    timeZone: "America/New_York",
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -109,6 +113,8 @@ const getCustomerName = (bet: BetRow) =>
 const getPhone = (bet: BetRow) =>
   bet.phone || bet.customerPhone || `user:${bet.userId || "unknown"}`;
 
+const receiptGroupKey = (bet: BetRow) => JSON.stringify([bet.userId ?? null, bet.receiptId || `old-${bet.id}`, getLocation(bet)]);
+
 /* SAME LOGIC AS FICH.JSX */
 const groupReceipts = (items: BetRow[]): Receipt[] => {
   const receipts: Record<string, Receipt> = {};
@@ -118,7 +124,7 @@ const groupReceipts = (items: BetRow[]): Receipt[] => {
 
     // Split even historical cross-location receipt IDs into location-specific cards.
     const location = getLocation(bet);
-    const key = JSON.stringify([receiptId, location]);
+    const key = receiptGroupKey(bet);
     if (!receipts[key]) {
       receipts[key] = {
         receiptId,
@@ -167,9 +173,10 @@ interface ReceiptCardProps {
   onChangeStatus: (receipt: Receipt, status: string) => void;
   onDeleteReceipt: (receipt: Receipt) => void;
   mixedLocationId: boolean;
+  completeView: boolean;
 }
 
-function ReceiptCard({ receipt, busy, onChangeStatus, onDeleteReceipt, mixedLocationId }: ReceiptCardProps) {
+function ReceiptCard({ receipt, busy, onChangeStatus, onDeleteReceipt, mixedLocationId, completeView }: ReceiptCardProps) {
   const grouped: Record<string, BetRow[]> = {};
 
   receipt.bets.forEach((bet) => {
@@ -180,6 +187,12 @@ function ReceiptCard({ receipt, busy, onChangeStatus, onDeleteReceipt, mixedLoca
 
   const total = receipt.bets.reduce((sum, bet) => sum + getPwen(bet), 0);
   const status = String(receipt.status || "pending").toLowerCase();
+  const result = completeView ? receipt.bets.find(bet => bet.publishedDraw)?.publishedDraw : undefined;
+  const matches = new Map(receipt.bets.map(bet => [bet, result ? matchedBolet(bet, receipt.location) : []]));
+  const gains = [...matches.values()];
+  const ambiguous = gains.some(los => los.length > 1);
+  const gain = gains.flat().reduce((sum, lo) => sum + lo.gain, 0);
+  const hasBolet = Boolean(grouped.dechif?.length);
 
   return (
     <div className="adminReceiptWrap">
@@ -196,6 +209,8 @@ function ReceiptCard({ receipt, busy, onChangeStatus, onDeleteReceipt, mixedLoca
 
         <div className="receiptDash" />
 
+        {result && <div className="receiptDrawInfo">Tiraj: {displayDrawDate(result.drawDate)} · {displayDrawTime(result.drawTime)} ET</div>}
+        {hasBolet && !result && <div className="receiptDrawInfo receiptDrawNotice">{completeView ? <>Pa gen tiraj ki verifye pou fich sa a. <a href="/admin/rezilta">Verifye peryòd fich la.</a></> : "Retire filtè yo pou verifye fich konplè a."}</div>}
         {GAME_ORDER.map((type) => {
           const bets = grouped[type] || [];
           if (bets.length === 0) return null;
@@ -206,19 +221,21 @@ function ReceiptCard({ receipt, busy, onChangeStatus, onDeleteReceipt, mixedLoca
                 <span>{GAME_LABELS[type]}</span>
               </div>
 
-              {bets.map((bet) => (
-                <div key={`${bet.type}-${bet.id}`} className="receiptRow">
-                  <span>{getNumbers(bet)}</span>
+              {bets.map((bet) => {
+                const winning = matches.get(bet) || [];
+                return <div key={`${bet.type}-${bet.id}`} className={`receiptRow ${winning.length ? "receiptRowMatch" : ""}`}>
+                  <span>{getNumbers(bet)}{winning.map(lo => <small key={lo.position}>{lo.position}</small>)}</span>
                   <span>=</span>
-                  <strong>{getPwen(bet)}</strong>
-                </div>
-              ))}
+                  <strong>{winning.length ? winning.map(lo => <span key={lo.position}>{getPwen(bet)} × {lo.multiplier} = {lo.gain}</span>) : getPwen(bet)}</strong>
+                </div>;
+              })}
             </div>
           );
         })}
 
         <div className="receiptDash" />
 
+        {gain > 0 && <div className="receiptGain"><strong>Gain Total Bòlèt{!ambiguous && ` ${gain}`}</strong><small>{ambiguous ? "Menm nimewo nan plizyè Lò. Verifye gain." : "Gain kalkile · se pa yon peman"}</small></div>}
         <div className="receiptTotal">*Total {total}*</div>
 
         <div className="receiptDash" />
@@ -227,7 +244,7 @@ function ReceiptCard({ receipt, busy, onChangeStatus, onDeleteReceipt, mixedLoca
           <div>Customer: <strong>{receipt.customerName}</strong></div>
           <div>Phone: <strong>{receipt.phone}</strong></div>
           <div>{fmtDate(receipt.createdAt)}</div>
-          <div>{fmtTime(receipt.createdAt)}</div>
+          <div>{fmtTime(receipt.createdAt)} ET</div>
           <div>LoteNetsoft</div>
         </div>
       </div>
@@ -334,7 +351,7 @@ export default function AdminBets() {
     const q = search.trim().toLowerCase();
     if (!q) return items;
 
-    return items.filter((b) => {
+    const matchingKeys = new Set(items.filter((b) => {
       const text = `
         ${b.phone || ""}
         ${b.customerPhone || ""}
@@ -346,7 +363,9 @@ export default function AdminBets() {
       `.toLowerCase();
 
       return text.includes(q);
-    });
+    }).map(receiptGroupKey));
+    // Search matches a complete receipt, not just the matching number.
+    return items.filter(b => matchingKeys.has(receiptGroupKey(b)));
   }, [items, search]);
 
   const receipts = useMemo(() => groupReceipts(filtered), [filtered]);
@@ -449,6 +468,7 @@ export default function AdminBets() {
                   <ReceiptCard
                     key={`${receipt.receiptId}:${receipt.location}`}
                     receipt={receipt}
+                    completeView={type === "all" && status === "all"}
                     busy={busyReceipt === receipt.receiptId}
                     onChangeStatus={updateReceiptStatus}
                     onDeleteReceipt={deleteReceipt}

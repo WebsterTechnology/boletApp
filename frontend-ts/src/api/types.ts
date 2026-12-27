@@ -110,6 +110,7 @@ export interface AdminBetItem {
   type: BetTypeKey;
   userId: number;
   receiptId: string;
+  publishedDraw?: import("./drawResults").DrawResult;
   /** Always undefined: the User model has no `name` column. */
   customerName?: string;
   phone?: string;

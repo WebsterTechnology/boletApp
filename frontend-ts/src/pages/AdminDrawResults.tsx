@@ -168,7 +168,7 @@ export default function AdminDrawResults(){
           <p className={styles.adminResultDate}>{displayDrawDate(row.drawDate)} · {displayDrawTime(row.drawTime)} ET</p>
           {zone!==EASTERN&&(()=>{const local=convertDrawForm(row,EASTERN,zone);return local?<p className={styles.timeZone}>{zoneLabel(zone)}: {local.drawDate} · {local.drawTime}{local.receiptStart?` · Fich depi ${local.receiptStart.replace("T"," ")}`:""}</p>:null;})()}
           <div className={styles.previewBalls}><DrawNumbers firstLo={row.firstLo} secondLo={row.secondLo} thirdLo={row.thirdLo}/></div>
-          {row.receiptStart&&<p className={styles.timeZone}>Fich depi {row.receiptStart.replace("T"," ")} (ET)</p>}
+          {row.receiptStart?<p className={styles.timeZone}>Fich depi {row.receiptStart.replace("T"," ")} (ET)</p>:<p className={styles.error}>Peryòd fich manke. Klike Modifye pou konfime dat ak lè kòmansman an.</p>}
           <div className={styles.adminResultActions}>
             <button type="button" className={styles.refresh} disabled={busy} onClick={()=>edit(row)}>Modifye</button>
             <button type="button" className={styles.danger} disabled={busy} onClick={()=>{setDeleting(row);setDeletionNotice("");setHistoryError("");}}>Efase</button>

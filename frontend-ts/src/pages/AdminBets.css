@@ -322,3 +322,12 @@ body {
   }
 
 }
+/* Read-only result annotations, distinct from settlement status and stake. */
+.receiptDrawInfo { text-align: center; font-size: 12px; color: #475569; margin: 8px 0; }
+.receiptDrawNotice { background: #fff8e1; border-radius: 6px; padding: 8px; color: #854d0e; }
+.receiptDrawNotice a { text-decoration: underline; color: inherit; }
+.receiptRowMatch { color: #15803d; font-weight: bold; background: #f0fdf4; border-radius: 5px; padding: 2px 4px; }
+.receiptRowMatch small { display: block; font-size: 10px; line-height: 14px; }
+.receiptRowMatch strong span { display: block; white-space: nowrap; }
+.receiptGain { background: #f0fdf4; color: #15803d; padding: 10px; border-radius: 8px; text-align: center; margin-bottom: 10px; }
+.receiptGain small { display: block; font-size: 10px; margin-top: 4px; }
