@@ -22,6 +22,8 @@ describe("published results on the user's receipt",()=>{
     expect(screen.getAllByText("10 × 20 = 200")).toHaveLength(3);
     expect(screen.getAllByText("10 × 10 = 100")).toHaveLength(3);
     expect(screen.getAllByText("900 p")).toHaveLength(3);
+    expect(screen.getAllByText("23:39 Brasília")).toHaveLength(5);
+    expect(screen.getAllByText("Tiraj: 2026-12-25 00:00 (Brasília)")).toHaveLength(4);
     expect(screen.getAllByText("100",{exact:true,selector:"strong"})).toHaveLength(3);
     expect(screen.getAllByText("ANNATANT")).toHaveLength(5);
     for(const position of ["Premye Lò","Dezyèm Lò","Twazyèm Lò"])expect(screen.getAllByText(position,{exact:true})).toHaveLength(3);

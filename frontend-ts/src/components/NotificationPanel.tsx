@@ -1,3 +1,4 @@
+import {BRASILIA} from "../utils/drawTimeZone";
 import React, { useState } from "react";
 import { useNotifications } from "../context/NotificationContext";
 import styles from "../style/NotificationPanel.module.css";
@@ -26,7 +27,7 @@ const NotificationPanel = ({ onClose }: { onClose: () => void }) => {
             <div className={styles.itemTop}>
               <span className={styles.dot}>{!n.read ? "●" : ""}</span>
               <strong>{n.title}</strong>
-              <small>{new Date(n.createdAt).toLocaleString()}</small>
+              <small>{new Date(n.createdAt).toLocaleString("en-GB",{timeZone:BRASILIA,hourCycle:"h23"})+" Brasília"}</small>
             </div>
             <p>{expandedId === n.id ? n.message : `${n.message.slice(0, 70)}${n.message.length > 70 ? "…" : ""}`}</p>
             {expandedId === n.id && n.imageUrl && <img className={styles.image} src={n.imageUrl} alt="" />}

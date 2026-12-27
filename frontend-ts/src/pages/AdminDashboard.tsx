@@ -1,3 +1,4 @@
+import {BRASILIA} from "../utils/drawTimeZone";
 import React, { useEffect, useMemo, useState } from "react";
 import "./AdminDashboard.css";
 import axios, { isAxiosError } from "axios";
@@ -400,7 +401,7 @@ const filteredUsers = useMemo(() => {
             <p style={{margin:"8px 0"}}>{request.customer?.phone||""} · Demann #{request.id}</p>
             <p style={{margin:"8px 0"}}><b>{request.amount.toLocaleString("pt-BR")} pwen</b> · Limit kliyan: {Number(request.customer?.borrowablePoints??0).toLocaleString("pt-BR")} pwen</p>
             <p style={{margin:"8px 0"}}>Rezon: {request.reason}</p>
-            <p style={{margin:"8px 0"}}>{borrowStatusLabels[request.status]}{request.creditedAt ? " · 💸 Kredite nan balans retrè" : request.status==="approved" ? " · ⚠️ Poko kredite" : ""} · {new Date(request.createdAt).toLocaleString()}</p>
+            <p style={{margin:"8px 0"}}>{borrowStatusLabels[request.status]}{request.creditedAt ? " · 💸 Kredite nan balans retrè" : request.status==="approved" ? " · ⚠️ Poko kredite" : ""} · {new Date(request.createdAt).toLocaleString("en-GB",{timeZone:BRASILIA,hourCycle:"h23"})+" Brasília"}</p>
             {request.status==="approved" && request.creditedAt && request.repayment && <section aria-label="Enfòmasyon sou ranbousman" style={{background:"#132b3e",border:"1px solid #53718b",borderRadius:12,padding:14,margin:"12px 0",color:"#f4f8ff"}}>
               <strong style={{fontSize:18}}>Enfòmasyon sou ranbousman</strong>
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:10,marginTop:12}}>
@@ -418,7 +419,7 @@ const filteredUsers = useMemo(() => {
               <strong style={{display:"block",marginTop:14}}>Istwa peman yo</strong>
               {request.repayment.payments.length===0?<p>Pa gen peman konfime ankò.</p>:<ul style={{paddingLeft:20,margin:"8px 0"}}>
                 {request.repayment.payments.map(payment=><li key={payment.id} style={{marginBottom:8}}>
-                  <strong>{Number(payment.amount).toLocaleString("pt-BR")} pwen</strong> · {payment.method==="wallet"?"Balans Bolet":payment.method==="pix"?"PIX":payment.method} · {new Date(payment.createdAt).toLocaleString("fr-CA",{dateStyle:"medium",timeStyle:"medium"})}
+                  <strong>{Number(payment.amount).toLocaleString("pt-BR")} pwen</strong> · {payment.method==="wallet"?"Balans Bolet":payment.method==="pix"?"PIX":payment.method} · {new Date(payment.createdAt).toLocaleString("fr-CA",{timeZone:BRASILIA,dateStyle:"medium",timeStyle:"medium",hourCycle:"h23"})+" Brasília"}
                 </li>)}
               </ul>}
             </section>}
@@ -486,12 +487,12 @@ const filteredUsers = useMemo(() => {
                 </div>
                 <h4>Kontribisyon chak mwa</h4>
                 <div style={{ display: "grid", gap: 5 }}>{c.installments.map(i => <div key={i.number}>
-                  Mwa {i.number}: {solMoney(i.amountCents)} — {i.status} {i.paidAt ? `(${new Date(i.paidAt).toLocaleDateString()})` : ""}
+                  Mwa {i.number}: {solMoney(i.amountCents)} — {i.status} {i.paidAt ? `(${new Date(i.paidAt).toLocaleDateString("en-GB",{timeZone:BRASILIA})})` : ""}
                 </div>)}</div>
                 <h4>Istwa peman (balans / PIX)</h4>
                 {c.payments.length === 0 ? <p>Pa gen peman anrejistre.</p> :
                   c.payments.map(p => <div key={p.id}>#{p.id} · {p.method.toUpperCase()} · {solMoney(p.amountCents)} · {p.status}
-                    {p.confirmedAt ? ` · ${new Date(p.confirmedAt).toLocaleString()}` : ""}</div>)}
+                    {p.confirmedAt ? ` · ${new Date(p.confirmedAt).toLocaleString("en-GB",{timeZone:BRASILIA,hourCycle:"h23"})+" Brasília"}` : ""}</div>)}
               </>}
             </article>
           ))}
@@ -511,7 +512,7 @@ const filteredUsers = useMemo(() => {
             <p>{w.phone||""} · Demann Sòl #{w.id} · {solMoney(w.netCents)} · Kontra Sòl #{w.packageId}</p>
             <p><strong>Non pou PIX:</strong> {w.recipientName||"Pa bay"} </p>
             <p><strong>Kle PIX:</strong> {w.pixKey||"Pa bay"} {w.pixKey && <button type="button" onClick={()=>void navigator.clipboard.writeText(w.pixKey||"")}>Kopye kle PIX</button>}</p>
-            <p>{w.status==="pending"?"🟠 Annatant peman PIX":w.status==="paid"?"✅ Peye":w.status} · {new Date(w.createdAt).toLocaleString()}</p>
+            <p>{w.status==="pending"?"🟠 Annatant peman PIX":w.status==="paid"?"✅ Peye":w.status} · {new Date(w.createdAt).toLocaleString("en-GB",{timeZone:BRASILIA,hourCycle:"h23"})+" Brasília"}</p>
             {w.status==="pending" && <button type="button" disabled={withdrawalsBusy===w.id} onClick={() => void markWithdrawalPaid(w.id)}>Make kòm peye</button>}
             {w.status==="paid" && <button type="button" disabled={withdrawalsBusy===w.id} onClick={() => void archiveWithdrawal(w.id)}>Efase nan lis yo</button>}
           </article>)}
@@ -543,7 +544,7 @@ const filteredUsers = useMemo(() => {
         <input placeholder="Optional link URL" value={notification.linkUrl} onChange={(e)=>setNotification((n)=>({...n,linkUrl:e.target.value}))} style={{width:"100%",padding:10,marginTop:10}} />
         <button onClick={sendNotification} disabled={sendingNotification} style={{marginTop:12,padding:"10px 18px",background:"#111827",color:"#fff"}}>{sendingNotification?"Sending...":"Send Notification"}</button>
         <h4 style={{marginTop:22}}>History</h4>
-        <div style={{display:"grid",gap:8}}>{notificationHistory.map((n)=><div key={n.id} style={{padding:10,border:"1px solid #eee",borderRadius:8}}><strong>{n.title}</strong> — {n.priority}<div>{n.message}</div><div><b>Recipient:</b> {n.recipientType === "user" ? (n.recipient?.phone || `User #${n.recipientUserId}`) : "All Users"} · <b>Read count:</b> {Number(n.readCount || 0)}</div><small>{new Date(n.createdAt).toLocaleString()}</small><button type="button" disabled={deletingNotificationId !== null} onClick={() => deleteNotification(n.id)} style={{marginLeft:12,padding:"6px 10px",background:"#b91c1c",color:"#fff",border:0,borderRadius:6,cursor:"pointer"}}>{deletingNotificationId === n.id ? "Deleting..." : "🗑 Delete for everyone"}</button></div>)}</div>
+        <div style={{display:"grid",gap:8}}>{notificationHistory.map((n)=><div key={n.id} style={{padding:10,border:"1px solid #eee",borderRadius:8}}><strong>{n.title}</strong> — {n.priority}<div>{n.message}</div><div><b>Recipient:</b> {n.recipientType === "user" ? (n.recipient?.phone || `User #${n.recipientUserId}`) : "All Users"} · <b>Read count:</b> {Number(n.readCount || 0)}</div><small>{new Date(n.createdAt).toLocaleString("en-GB",{timeZone:BRASILIA,hourCycle:"h23"})+" Brasília"}</small><button type="button" disabled={deletingNotificationId !== null} onClick={() => deleteNotification(n.id)} style={{marginLeft:12,padding:"6px 10px",background:"#b91c1c",color:"#fff",border:0,borderRadius:6,cursor:"pointer"}}>{deletingNotificationId === n.id ? "Deleting..." : "🗑 Delete for everyone"}</button></div>)}</div>
           </div>
         )}
       </section>

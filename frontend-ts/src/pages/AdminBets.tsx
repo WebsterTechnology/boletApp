@@ -3,7 +3,7 @@ import axios from "axios";
 import "./AdminBets.css";
 import type { AdminBetItem, AdminBetsResponse } from "../api/types";
 import { matchedBolet } from "../utils/receiptResults";
-import { displayDrawDate, displayDrawTime, easternDate } from "../api/drawResults";
+import { BRASILIA, brasiliaDrawDateTime, todayInZone } from "../utils/drawTimeZone";
 
 /** An admin bet row. The optional fields are legacy names the helpers below also accept. */
 type BetRow = Partial<AdminBetItem> & {
@@ -64,26 +64,27 @@ const STATUS_LABELS: Record<string, string> = {
 const normalizeType = (type = "") =>
   String(type).toLowerCase().replace(/\s+/g, "");
 
-const fmtDate = (d: DateInput) => (!d ? "-" : new Date(d).toLocaleDateString("en-GB", {timeZone:"America/New_York"}));
+const fmtDate = (d: DateInput) => (!d ? "-" : new Date(d).toLocaleDateString("en-GB", {timeZone:BRASILIA}));
 
 const fmtTime = (d: DateInput) =>
   !d
     ? "-"
     : new Date(d).toLocaleTimeString([], {
-        timeZone: "America/New_York",
+        timeZone: BRASILIA,
         hour: "2-digit",
         minute: "2-digit",
+        hourCycle: "h23",
       });
 
 const getDayKey = (d: DateInput) => {
   if (!d) return "unknown";
-  return easternDate(new Date(d));
+  return todayInZone(BRASILIA,new Date(d));
 };
 
 const getDayTitle = (d: DateInput) => {
   if (!d) return "Unknown Date";
   return new Date(d).toLocaleDateString(undefined, {
-    timeZone: "America/New_York",
+    timeZone: BRASILIA,
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -209,7 +210,7 @@ function ReceiptCard({ receipt, busy, onChangeStatus, onDeleteReceipt, mixedLoca
 
         <div className="receiptDash" />
 
-        {result && <div className="receiptDrawInfo">Tiraj: {displayDrawDate(result.drawDate)} · {displayDrawTime(result.drawTime)} ET</div>}
+        {result && <div className="receiptDrawInfo">Tiraj: {brasiliaDrawDateTime(result)}</div>}
         {hasBolet && !result && <div className="receiptDrawInfo receiptDrawNotice">{completeView ? <>Pa gen tiraj ki verifye pou fich sa a. <a href="/admin/rezilta">Verifye peryòd fich la.</a></> : "Retire filtè yo pou verifye fich konplè a."}</div>}
         {GAME_ORDER.map((type) => {
           const bets = grouped[type] || [];
@@ -244,7 +245,7 @@ function ReceiptCard({ receipt, busy, onChangeStatus, onDeleteReceipt, mixedLoca
           <div>Customer: <strong>{receipt.customerName}</strong></div>
           <div>Phone: <strong>{receipt.phone}</strong></div>
           <div>{fmtDate(receipt.createdAt)}</div>
-          <div>{fmtTime(receipt.createdAt)} ET</div>
+          <div>{fmtTime(receipt.createdAt)} Brasília</div>
           <div>LoteNetsoft</div>
         </div>
       </div>

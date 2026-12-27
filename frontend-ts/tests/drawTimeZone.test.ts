@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {BRASILIA,EASTERN,convertWallTime,convertDrawForm,todayInZone} from "../src/utils/drawTimeZone";
+import {BRASILIA,EASTERN,convertWallTime,convertDrawForm,todayInZone,brasiliaClock,brasiliaDrawDateTime,brasiliaReceiptStart} from "../src/utils/drawTimeZone";
 import type {DrawInput} from "../src/api/drawResults";
 describe("explicit draw time zones",()=>{
  it("converts Brasília 15:00 to New York 13:00 in December and 14:00 during NY daylight time",()=>{
@@ -26,4 +26,11 @@ describe("explicit draw time zones",()=>{
    expect(convertDrawForm(canonical!,EASTERN,BRASILIA)).toEqual(local);
    expect(convertDrawForm({...local,receiptStart:null},BRASILIA,EASTERN)?.receiptStart).toBeNull();
  });
+});
+
+it("shows the same Brasília clock regardless of viewer timezone",()=>{
+ expect(brasiliaClock(new Date("2026-12-27T20:19:09Z"))).toBe("17:19:09");
+ expect(brasiliaClock(new Date("2026-12-28T03:00:00Z"))).toBe("00:00:00");
+ expect(brasiliaDrawDateTime({drawDate:"2026-12-27",drawTime:"23:45"})).toBe("2026-12-28 01:45 (Brasília)");
+ expect(brasiliaReceiptStart("2026-12-27T13:30")).toBe("2026-12-27 15:30 (Brasília)");
 });

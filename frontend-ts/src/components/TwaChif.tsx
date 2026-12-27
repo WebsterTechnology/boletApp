@@ -1,3 +1,4 @@
+import {brasiliaClock} from "../utils/drawTimeZone";
 import React, { useState, useEffect, useRef } from "react";
 import styles from "../style/BetForm.module.css";
 import { FaEdit, FaTrash } from "react-icons/fa";
@@ -115,18 +116,11 @@ const TwaChif = () => {
       });
 
     const updateTimes = () => {
-      const eastern =
-        new Intl.DateTimeFormat("en-US", {
-          timeZone: "America/New_York",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: false,
-        }).format(new Date());
+      const brasilia = brasiliaClock();
 
-      setNyTime(eastern);
-      setFlTime(eastern);
-      setGaTime(eastern);
+      setNyTime(brasilia);
+      setFlTime(brasilia);
+      setGaTime(brasilia);
     };
 
     updateTimes();
@@ -291,7 +285,8 @@ return ( <div className={styles.container}>
 
   </div>
 
-  <div className={styles.timeRow}>
+  <small style={{display:"block",textAlign:"center",color:"#ffdb58",marginBottom:8}}>Lè Brasília (Brezil)</small>
+    <div className={styles.timeRow} aria-label="Lè Brasília">
     <p><strong>NY:</strong> {nyTime}</p>
     <p><strong>FL:</strong> {flTime}</p>
     <p><strong>GA:</strong> {gaTime}</p>

@@ -6,20 +6,14 @@ export type DrawTimeZone=typeof EASTERN|typeof BRASILIA;
 export const zoneLabel=(zone:DrawTimeZone)=>zone===BRASILIA?"Brezil (Brasília)":"New York (ET)";
 export const zoneShort=(zone:DrawTimeZone)=>zone===BRASILIA?"Brasília":"ET";
 export function isDrawTimeZone(value:unknown):value is DrawTimeZone{return value===EASTERN||value===BRASILIA;}
-const preferenceKey="htnova-draw-time-zone";
+// All user-facing clocks use the same Brazilian timezone. ET remains the
+// established storage/API representation for draw records.
+export const preferredDrawTimeZone = (): DrawTimeZone => BRASILIA;
 
-export function preferredDrawTimeZone():DrawTimeZone{
-  try{
-    const saved=localStorage.getItem(preferenceKey);
-    if(isDrawTimeZone(saved))return saved;
-  }catch{/* Storage may be disabled. */}
-  try{
-    const deviceZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if(["America/Sao_Paulo","Brazil/East","America/Fortaleza","America/Recife","America/Bahia","America/Belem","America/Maceio"].includes(deviceZone))return BRASILIA;
-  }catch{/* Default to existing canonical time. */}
-  return EASTERN;
-}
-export function saveDrawTimeZone(zone:DrawTimeZone){try{localStorage.setItem(preferenceKey,zone);}catch{/* Optional preference. */}}
+export const brasiliaClock = (now = new Date()) => new Intl.DateTimeFormat("en-GB", {
+  timeZone: BRASILIA, hour: "2-digit", minute: "2-digit", second: "2-digit",
+  hourCycle: "h23",
+}).format(now);
 
 const formatters=new Map<DrawTimeZone,Intl.DateTimeFormat>();
 export function wallTime(epoch:number|Date,zone:DrawTimeZone){
@@ -77,4 +71,21 @@ export function convertDrawForm(form:DrawInput,from:DrawTimeZone,to:DrawTimeZone
     receiptStart=converted;
   }
   return {...form,drawDate,drawTime,receiptStart};
+}
+
+
+// Convert persisted Eastern draw timestamps without changing their instant.
+// Unresolvable legacy timestamps are explicitly marked instead of guessed.
+export function brasiliaDrawStamp(date:string,time:string) {
+  return convertWallTime(date+"T"+time,EASTERN,BRASILIA);
+}
+
+export function brasiliaDrawDateTime(value:{drawDate:string;drawTime:string}) {
+  const stamp=brasiliaDrawStamp(value.drawDate,value.drawTime);
+  return stamp ? stamp.replace("T"," ")+" (Brasília)" : "Lè tiraj pa klè";
+}
+
+export function brasiliaReceiptStart(value:string) {
+  const stamp=convertWallTime(value,EASTERN,BRASILIA);
+  return stamp ? stamp.replace("T"," ")+" (Brasília)" : "Lè kòmansman pa klè";
 }

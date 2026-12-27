@@ -1,13 +1,13 @@
 import {useEffect, useRef, useState, type FormEvent} from "react";
 import {Link} from "react-router-dom";
-import {drawLocations,isDrawLocation,validDrawInput,publishDrawResult,updateDrawResult,deleteDrawResult,listDrawResults,displayDrawDate,displayDrawTime,type DrawInput,type DrawResult} from "../api/drawResults";
+import {drawLocations,isDrawLocation,validDrawInput,publishDrawResult,updateDrawResult,deleteDrawResult,listDrawResults,displayDrawDate,type DrawInput,type DrawResult} from "../api/drawResults";
 import DrawNumbers from "../components/DrawNumbers";
-import {EASTERN,BRASILIA,zoneLabel,zoneShort,isDrawTimeZone,preferredDrawTimeZone,saveDrawTimeZone,todayInZone,convertDrawForm,type DrawTimeZone} from "../utils/drawTimeZone";
+import {EASTERN,BRASILIA,zoneLabel,zoneShort,todayInZone,convertDrawForm,brasiliaDrawDateTime,brasiliaReceiptStart,type DrawTimeZone} from "../utils/drawTimeZone";
 import styles from "./DrawResults.module.css";
 
 const emptyForm=(zone:DrawTimeZone):DrawInput=>({location:"New York",drawDate:todayInZone(zone),drawTime:"",firstLo:"",secondLo:"",thirdLo:"",receiptStart:null});
 export default function AdminDrawResults(){
-  const [zone,setZone]=useState<DrawTimeZone>(preferredDrawTimeZone);
+  const zone=BRASILIA;
   const [form,setForm]=useState<DrawInput>(()=>emptyForm(zone));
   const [review,setReview]=useState<DrawInput|null>(null);
   const [historyOnly,setHistoryOnly]=useState(false);
@@ -29,13 +29,6 @@ export default function AdminDrawResults(){
   const ready=valid&&(historyOnly||Boolean(canonical?.receiptStart));
   const [startDate,startTime]=(form.receiptStart||form.drawDate+"T").split("T");
   const localLabel=zoneShort(zone);
-  function changeZone(next:DrawTimeZone){
-    if(next===zone)return;
-    const converted=convertDrawForm(form,zone,next);
-    if(!converted){setError("Lè sa a pa klè nan nouvo zòn lè a. Verifye dat ak lè yo anvan ou chanje.");return;}
-    setZone(next);saveDrawTimeZone(next);setForm(converted);setReview(null);setError("");setSaved(null);
-  }
-
   async function loadHistory(offset:number,replace:boolean){
     request.current?.abort();
     const controller=new AbortController();request.current=controller;
@@ -65,10 +58,9 @@ export default function AdminDrawResults(){
     const {location,drawDate,drawTime,firstLo,secondLo,thirdLo,receiptStart}=row;
     const original={location,drawDate,drawTime,firstLo,secondLo,thirdLo,receiptStart:receiptStart??null};
     const converted=convertDrawForm(original,EASTERN,zone);
-    // An old ambiguous Eastern hour cannot be safely translated.
-    // Keep it in ET and let the admin correct the original time explicitly.
-    if(!converted){setZone(EASTERN);saveDrawTimeZone(EASTERN);}
-    setForm(converted??original);
+    // Do not guess an ambiguous legacy timestamp.
+    if(!converted){setHistoryError("Dat oswa lè rezilta sa a pa klè. Verifye lè orijinal la anvan modifikasyon.");return;}
+    setForm(converted);
     setHistoryOnly(false);setEditingId(row.id);setReview(null);setError("");setSaved(null);setDeleting(null);setDeletionNotice("");
     window.scrollTo({top:0,behavior:"smooth"});
   }
@@ -116,13 +108,8 @@ export default function AdminDrawResults(){
       <div className={styles.adminLinks}><Link to="/admin/dashboard">← Dashboard</Link><Link to={"/rezilta?location="+encodeURIComponent(form.location)}>Gade rezilta yo →</Link></div>
       <form className={styles.formCard} onSubmit={prepare}>
         <div className={styles.receiptWindow}>
-          <label>Zòn lè pou antre rezilta
-            <select value={zone} disabled={busy} onChange={e=>{if(isDrawTimeZone(e.target.value))changeZone(e.target.value);}}>
-              <option value={EASTERN}>New York (ET)</option>
-              <option value={BRASILIA}>Brezil (Brasília)</option>
-            </select>
-          </label>
-          <p>Antre dat ak lè nan zòn ou chwazi a. Sistèm nan ap konvèti yo otomatikman an lè New York (ET).</p>
+          <strong>Zòn lè: Brezil (Brasília)</strong>
+          <p>Antre tout dat ak lè nan lè Brasília. Sistèm nan kenbe menm moman tiraj la lè li anrejistre rezilta yo.</p>
         </div>
         <div className={styles.formGrid}>
           <label>Kote<select value={form.location} disabled={busy} onChange={e=>{if(isDrawLocation(e.target.value))update("location",e.target.value);}}>
@@ -157,18 +144,17 @@ export default function AdminDrawResults(){
         </div>
         {form.drawDate&&form.drawTime&&!canonical&&(!form.receiptStart||Boolean(startDate&&startTime))&&<p className={styles.error} role="alert">Dat oswa lè sa a pa valab nan zòn {zoneLabel(zone)}.</p>}
         {valid&&canonical&&<div className={styles.preview}>
-          <h2>Aperçu</h2><p>{form.location} · {displayDrawDate(form.drawDate)} · {displayDrawTime(form.drawTime)} ({localLabel})</p>
-          {zone!==EASTERN&&<p className={styles.conversion}>Lè New York (ET): {canonical.drawDate} · {canonical.drawTime}</p>}
-          {zone!==EASTERN&&canonical.receiptStart&&<p className={styles.conversion}>Peryòd fich (ET): {canonical.receiptStart.replace("T"," ")} → {canonical.drawDate} {canonical.drawTime}</p>}
+          <h2>Aperçu</h2><p>{form.location} · {displayDrawDate(form.drawDate)} · {form.drawTime} ({localLabel})</p>
+          {form.receiptStart&&<p className={styles.conversion}>Peryòd fich (Brasília): {form.receiptStart.replace("T"," ")} → {form.drawDate} {form.drawTime}</p>}
           <div className={styles.previewBalls}><DrawNumbers firstLo={form.firstLo} secondLo={form.secondLo} thirdLo={form.thirdLo}/></div>
         </div>}
         {error&&<p className={styles.error} role="alert">{error}</p>}
-        {saved&&<p className={styles.success} role="status">{saved.edited?"Rezilta a modifye avèk siksè pou ":"Rezilta a pibliye avèk siksè pou "}{saved.row.location}. <Link to={"/rezilta?location="+encodeURIComponent(saved.row.location)}>Gade rezilta a →</Link>{saved.row.receiptStart&&<> · Peryòd fich anrejistre: {saved.row.receiptStart.replace("T"," ")} (ET)</>}</p>}
+        {saved&&<p className={styles.success} role="status">{saved.edited?"Rezilta a modifye avèk siksè pou ":"Rezilta a pibliye avèk siksè pou "}{saved.row.location}. <Link to={"/rezilta?location="+encodeURIComponent(saved.row.location)}>Gade rezilta a →</Link>{saved.row.receiptStart&&<> · Peryòd fich anrejistre: {brasiliaReceiptStart(saved.row.receiptStart)}</>}</p>}
         {!review&&<button className={styles.primary} type="submit" disabled={!ready||busy}>Verifye rezilta a</button>}
         {review&&<div className={styles.review} role="group" aria-label="Konfime rezilta">
           <p>Èske twa Lò yo ak dat/lè tiraj la kòrèk? Yon fwa {editingId===null?"pibliye":"modifye"}, kliyan yo ap wè rezilta sa a.</p>
-          {zone!==EASTERN&&<p>Antre nan lè {zoneLabel(zone)}: {form.drawDate} {form.drawTime}. Anrejistre nan lè New York (ET): {review.drawDate} {review.drawTime}.</p>}
-          {review.receiptStart?<p>Peryòd fich: {review.receiptStart.replace("T"," ")} → {review.drawDate} {review.drawTime} (ET).</p>:<p>Pa gen peryòd fich konfime; rezilta a ap parèt sèlman nan Rezilta Bòlèt.</p>}
+          <p>Lè Brasília: {form.drawDate} {form.drawTime}.</p>
+          {review.receiptStart?<p>Peryòd fich: {form.receiptStart?.replace("T"," ")} → {form.drawDate} {form.drawTime} (Brasília).</p>:<p>Pa gen peryòd fich konfime; rezilta a ap parèt sèlman nan Rezilta Bòlèt.</p>}
           <button type="button" className={styles.primary} disabled={busy} onClick={()=>void publish()}>{busy?"Ap anrejistre…":editingId===null?"Pibliye rezilta":"Mete ajou rezilta"}</button>
           <button type="button" className={styles.refresh} disabled={busy} onClick={()=>setReview(null)}>Retounen</button>
         </div>}
@@ -176,7 +162,7 @@ export default function AdminDrawResults(){
       </form>
       <section className={styles.adminHistory} aria-label="Rezilta ki deja pibliye">
         <div className={styles.historyHeader}><h2>Rezilta ki deja pibliye</h2><button type="button" className={styles.refresh} disabled={historyBusy||busy} onClick={()=>setRefresh(n=>n+1)}>↻ Rafrechi</button></div>
-        <p className={styles.timeZone}>{form.location} · Lè New York (ET)</p>
+        <p className={styles.timeZone}>{form.location} · Lè Brasília (Brezil)</p>
         <div className={styles.locations} role="group" aria-label="Filtre rezilta pa kote">
           {drawLocations.map(item=><button type="button" key={item} aria-pressed={form.location===item} disabled={busy} onClick={()=>{resetForm();update("location",item);}}>{item}</button>)}
         </div>
@@ -185,10 +171,9 @@ export default function AdminDrawResults(){
         {historyBusy&&!history.length&&<p role="status" className={styles.empty}>Ap chaje rezilta yo…</p>}
         {!historyBusy&&!historyError&&!history.length&&<p className={styles.empty}>Pa gen rezilta pibliye pou kote sa a.</p>}
         {history.map(row=><article className={styles.adminResult} key={row.id}>
-          <p className={styles.adminResultDate}>{displayDrawDate(row.drawDate)} · {displayDrawTime(row.drawTime)} ET</p>
-          {zone!==EASTERN&&(()=>{const local=convertDrawForm(row,EASTERN,zone);return local?<p className={styles.timeZone}>{zoneLabel(zone)}: {local.drawDate} · {local.drawTime}{local.receiptStart?` · Fich depi ${local.receiptStart.replace("T"," ")}`:""}</p>:null;})()}
+          <p className={styles.adminResultDate}>{brasiliaDrawDateTime(row)}</p>
           <div className={styles.previewBalls}><DrawNumbers firstLo={row.firstLo} secondLo={row.secondLo} thirdLo={row.thirdLo}/></div>
-          {row.receiptStart?<p className={styles.timeZone}>Fich depi {row.receiptStart.replace("T"," ")} (ET)</p>:<p className={styles.error}>Peryòd fich manke. Klike Modifye pou konfime dat ak lè kòmansman an.</p>}
+          {row.receiptStart?<p className={styles.timeZone}>Fich depi {brasiliaReceiptStart(row.receiptStart)}</p>:<p className={styles.error}>Peryòd fich manke. Klike Modifye pou konfime dat ak lè kòmansman an.</p>}
           <div className={styles.adminResultActions}>
             <button type="button" className={styles.refresh} disabled={busy} onClick={()=>edit(row)}>Modifye</button>
             <button type="button" className={styles.danger} disabled={busy} onClick={()=>{setDeleting(row);setDeletionNotice("");setHistoryError("");}}>Efase</button>

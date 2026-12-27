@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from "react";
 import {useSearchParams} from "react-router-dom";
-import {drawLocations, isDrawLocation, listDrawResults, displayDrawDate, displayDrawTime, type DrawResult} from "../api/drawResults";
+import {drawLocations, isDrawLocation, listDrawResults, displayDrawDate, type DrawResult} from "../api/drawResults";
+import {brasiliaDrawStamp} from "../utils/drawTimeZone";
 import DrawNumbers from "../components/DrawNumbers";
 import styles from "./DrawResults.module.css";
 
@@ -41,7 +42,9 @@ export default function DrawResults(){
   },[location,refresh]);
 
   const groups=rows.reduce<Map<string,DrawResult[]>>((map,row)=>{
-    const group=map.get(row.drawDate)??[];group.push(row);map.set(row.drawDate,group);return map;
+    const local=brasiliaDrawStamp(row.drawDate,row.drawTime);
+    const [date,time]=local?.split("T")??["",""];
+    const group=map.get(date)??[];group.push({...row,drawDate:date,drawTime:time});map.set(date,group);return map;
   },new Map());
 
   return <main className={styles.page}>
@@ -57,16 +60,16 @@ export default function DrawResults(){
       <div className={styles.historyHeader}>
         <h2>{location}</h2><button className={styles.refresh} type="button" disabled={loading} onClick={()=>setRefresh(n=>n+1)}>↻ Rafrechi</button>
       </div>
-      <p className={styles.timeZone}>Lè New York (ET)</p>
+      <p className={styles.timeZone}>Lè Brasília (Brezil)</p>
       {error&&<p role="alert" className={styles.error}>{error}</p>}
       {loading&&!rows.length&&<p role="status" className={styles.empty}>Ap chaje rezilta yo…</p>}
       {!loading&&!error&&!rows.length&&<p className={styles.empty}>Pa gen rezilta ki pibliye pou {location} pou kounye a.</p>}
-      {[...groups].map(([date,items])=><section key={date} className={styles.day} aria-label={displayDrawDate(date)}>
-        <h3>{displayDrawDate(date)}</h3>
+      {[...groups].map(([date,items])=><section key={date} className={styles.day} aria-label={date?displayDrawDate(date):"Dat pa klè"}>
+        <h3>{date?displayDrawDate(date):"Dat pa klè"}</h3>
         <div className={styles.dayCard}>
           <div className={styles.resultRow+" "+styles.columnLabels} aria-hidden="true"><span>Lè</span><span>1ye Lò</span><span>2yèm</span><span>3yèm</span></div>
           {items.map(row=><div key={row.id} className={styles.resultRow}>
-            <time dateTime={`${row.drawDate}T${row.drawTime}`}>{displayDrawTime(row.drawTime)}</time>
+            <time dateTime={row.drawDate?`${row.drawDate}T${row.drawTime}`:undefined}>{row.drawTime||"Lè pa klè"}</time>
             <DrawNumbers firstLo={row.firstLo} secondLo={row.secondLo} thirdLo={row.thirdLo}/>
           </div>)}
         </div>

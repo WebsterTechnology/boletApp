@@ -66,6 +66,19 @@ async function fillAndAdd(fill: Record<string, string | readonly string[]>, pwen
 }
 
 describe.each(GAMES)("$name form", ({ Component, fill, endpoint, body }) => {
+  it("displays Brasília time for NY, FL and GA without making any submissions", async () => {
+    vi.setSystemTime(new Date("2026-12-27T20:19:09Z"));
+    try {
+      renderWithProviders(<Component />);
+      await loaded();
+      expect(screen.getByText("Lè Brasília (Brezil)")).toBeInTheDocument();
+      for (const label of ["NY:", "FL:", "GA:"]) {
+        expect(screen.getByText(label).parentElement).toHaveTextContent(label+" 17:19:09");
+      }
+      expect(post).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
   it("adds a bet to the slip and submits it to backend-ts for each chosen location", async () => {
     renderWithProviders(<Component />);
     await loaded();

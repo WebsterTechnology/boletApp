@@ -1,3 +1,4 @@
+import {BRASILIA,todayInZone} from "../utils/drawTimeZone";
 import React, { useEffect, useState, type FormEvent } from "react";
 import QRCode from "qrcode";
 import styles from "./PixPayment.module.css";
@@ -22,11 +23,10 @@ export default function PixPayment() {
   const [loading, setLoading] = useState(false);
 
   const vencimento = (() => {
-    const dueDate = new Date();
-    dueDate.setDate(dueDate.getDate() + 1);
-    return `${String(dueDate.getDate()).padStart(2, "0")}/${String(
-      dueDate.getMonth() + 1
-    ).padStart(2, "0")}/${dueDate.getFullYear()} - 23:59`;
+    // Tomorrow on the Brasília calendar, regardless of the device timezone.
+    const dueDate = new Date(todayInZone(BRASILIA) + "T00:00:00Z");
+    dueDate.setUTCDate(dueDate.getUTCDate() + 1);
+    return dueDate.toLocaleDateString("pt-BR",{timeZone:"UTC"})+" - 23:59 Brasília";
   })();
 
   const digits = (v: string) => (v || "").replace(/\D/g, "");

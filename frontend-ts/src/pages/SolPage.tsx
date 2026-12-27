@@ -1,3 +1,4 @@
+import {BRASILIA} from "../utils/drawTimeZone";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import styles from "./SolPage.module.css";
@@ -574,7 +575,7 @@ export default function SolPage() {
                     return <article className={styles.package} key={item.id}>
                       <div className={styles.packageTop}><span>Mwa {item.installmentNumber}</span><span className={styles.duration}>{paid ? "Peye" : "Annatant"}</span></div>
                       <strong>{money(item.amountCents / 100)}</strong>
-                      <small>{item.paidAt ? "Peye: " + new Date(item.paidAt).toLocaleDateString("pt-BR") : "Peman poko fèt"}</small>
+                      <small>{item.paidAt ? "Peye: " + new Date(item.paidAt).toLocaleDateString("pt-BR",{timeZone:BRASILIA}) : "Peman poko fèt"}</small>
                       {canPay && <>
                         <button type="button" className={styles.installmentPayButton} aria-expanded={paymentChoiceOpen}
                           onClick={() => { setPaymentChoiceOpen(open => !open); setChosenPayment(null); void refreshPixAvailability(); }}>
@@ -623,7 +624,7 @@ export default function SolPage() {
                   {paymentHistory.map(attempt => <article className={styles.package} key={attempt.id}>
                     <div className={styles.packageTop}><span>{attempt.method.toUpperCase()}</span><span className={styles.duration}>{attempt.status}</span></div>
                     <strong>{money(attempt.amountCents / 100)}</strong>
-                    <small>{new Date(attempt.createdAt).toLocaleDateString("pt-BR")}</small>
+                    <small>{new Date(attempt.createdAt).toLocaleDateString("pt-BR",{timeZone:BRASILIA})}</small>
                     <small>{attempt.confirmedAt ? "Konfime" : "Pa konfime"}</small>
                   </article>)}
                 </div>}
@@ -644,7 +645,7 @@ export default function SolPage() {
               <article className={styles.package} key={pkg.id + "-" + contribution.id}>
                 <div className={styles.packageTop}><strong>Peman Sòl konfime</strong><span className={styles.duration}>Mwa {contribution.installmentNumber}/12</span></div>
                 <strong>{money(contribution.amountCents / 100)}</strong>
-                <small>{contribution.paidAt ? new Date(contribution.paidAt).toLocaleDateString("pt-BR") : "Konfime"}</small>
+                <small>{contribution.paidAt ? new Date(contribution.paidAt).toLocaleDateString("pt-BR",{timeZone:BRASILIA}) : "Konfime"}</small>
                 <button type="button" onClick={() => void showSavedDraft(pkg.id)}>Gade detay pake a</button>
               </article>
             ))}

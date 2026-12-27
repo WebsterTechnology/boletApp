@@ -5,7 +5,7 @@ import { FiShare2 } from "react-icons/fi";
 import type { MyBetItem, MyBetsResponse } from "../api/types";
 import styles from "./Fich.module.css";
 import { matchedBolet } from "../utils/receiptResults";
-import { displayDrawDate, displayDrawTime } from "../api/drawResults";
+import { BRASILIA, brasiliaDrawDateTime } from "../utils/drawTimeZone";
 
 /** A row from /api/bets/me. The optional fields are legacy names the helpers also accept. */
 type BetRow = Partial<MyBetItem> & {
@@ -77,16 +77,17 @@ const normalizeType = (type = "") =>
 
 const fmtDate = (d: DateInput) => {
   if (!d) return "-";
-  return new Date(d).toLocaleDateString("en-GB", { timeZone: "America/New_York" });
+  return new Date(d).toLocaleDateString("en-GB", { timeZone: BRASILIA });
 };
 
 const fmtTime = (d: DateInput) => {
   if (!d) return "-";
 
   return new Date(d).toLocaleTimeString("en-GB", {
-    timeZone: "America/New_York",
+    timeZone: BRASILIA,
     hour: "2-digit",
     minute: "2-digit",
+        hourCycle: "h23",
   });
 };
 
@@ -486,9 +487,9 @@ export default function Fich() {
                 <div className={styles.perforation} />
                 <div className={styles.dateInfo}>
                   <div>{fmtDate(receipt.createdAt)}</div>
-                  <div>{fmtTime(receipt.createdAt)} ET</div>
+                  <div>{fmtTime(receipt.createdAt)} Brasília</div>
                   <div>LoteNetsoft</div>
-                  {result&&<div className={styles.drawInfo}>Tiraj: {displayDrawDate(result.drawDate)} · {displayDrawTime(result.drawTime)} ET</div>}
+                  {result&&<div className={styles.drawInfo}>Tiraj: {brasiliaDrawDateTime(result)}</div>}
                 </div>
 
                 {/* ===== VERIFY NOTICE (included in the PNG) ===== */}

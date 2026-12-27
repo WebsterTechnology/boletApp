@@ -17,6 +17,8 @@ describe("Admin receipt read-only draw annotations",()=>{
     expect(screen.getByText("2 × 20 = 40")).toBeInTheDocument();
     expect(screen.getByText("2 × 10 = 20")).toBeInTheDocument();
     expect(screen.getByText("Gain Total Bòlèt 180")).toBeInTheDocument();
+    expect(screen.getByText("15:30 Brasília")).toBeInTheDocument();
+    expect(screen.getByText("Tiraj: 2026-12-27 15:31 (Brasília)")).toBeInTheDocument();
     expect(screen.getByText("*Total 8*")).toBeInTheDocument();
     expect(screen.getByText("PENDING",{selector:".receiptStatus"})).toBeInTheDocument();
     expect(screen.getByText("23").closest(".receiptRow")).not.toHaveClass("receiptRowMatch");
