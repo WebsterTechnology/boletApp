@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UniqueConstraintError } from "sequelize";
 import { easternNow, validateDrawResult } from "../utils/drawResults";
 
-const mocks = vi.hoisted(() => ({ findAll: vi.fn(), create: vi.fn() }));
+const mocks = vi.hoisted(() => ({ findAll: vi.fn(), create: vi.fn(), update: vi.fn() }));
 vi.mock("../models", () => ({ DrawResult: mocks }));
 vi.mock("../middleware/authenticate", () => ({
   authenticate: (req: any, res: any, next: () => void) => {
@@ -16,6 +16,7 @@ vi.mock("../middleware/authenticate", () => ({
 }));
 import drawResultsRoutes from "./drawResultsRoutes";
 import migration from "../migrations/20261227000000-draw-results";
+import corrections from "../migrations/20261227010000-draw-result-corrections";
 
 const app = express();
 app.use(express.json());
@@ -26,6 +27,7 @@ const earlier = { ...result, firstLo: "006", secondLo: "09", thirdLo: "00", draw
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.create.mockImplementation(async (data) => ({ ...data, id: 1, createdAt: new Date() }));
+  mocks.update.mockImplementation(async (data, options) => options.returning ? [1, [{ ...result, ...data, id: 1 }]] : [1]);
   mocks.findAll.mockResolvedValue([{ ...result, id: 1, createdBy: 42 }, { ...earlier, id: 2, createdBy: 42 }]);
 });
 
@@ -47,7 +49,7 @@ describe("independent draw-result history", () => {
     expect(response.body.hasMore).toBe(false);
     expect(response.headers["cache-control"]).toBe("no-store");
     expect(mocks.findAll).toHaveBeenCalledWith(expect.objectContaining({
-      where: { location: "Florida" }, order: [["drawDate", "DESC"], ["drawTime", "DESC"], ["id", "DESC"]], limit: 31, offset: 0,
+      where: { location: "Florida", deletedAt: null }, order: [["drawDate", "DESC"], ["drawTime", "DESC"], ["id", "DESC"]], limit: 31, offset: 0,
     }));
   });
   it("paginates results without exposing another location", async () => {
@@ -55,7 +57,7 @@ describe("independent draw-result history", () => {
     const response = await request(app).get("/api/draw-results?location=Georgia&offset=30");
     expect(response.body.items).toHaveLength(30);
     expect(response.body.hasMore).toBe(true);
-    expect(mocks.findAll).toHaveBeenCalledWith(expect.objectContaining({ where: { location: "Georgia" }, offset: 30 }));
+    expect(mocks.findAll).toHaveBeenCalledWith(expect.objectContaining({ where: { location: "Georgia", deletedAt: null }, offset: 30 }));
     expect((await request(app).get("/api/draw-results?location=invalid")).status).toBe(400);
     expect((await request(app).get("/api/draw-results?location=Florida&offset=-1")).status).toBe(400);
   });
@@ -87,5 +89,43 @@ describe("independent draw-result history", () => {
     expect(qi.createTable).toHaveBeenCalledWith("draw_results", expect.any(Object), { transaction });
     expect(qi.addConstraint).toHaveBeenCalledWith("draw_results", expect.objectContaining({ fields: ["location", "drawDate", "drawTime"], type: "unique", transaction }));
     expect(qi.sequelize.query).toHaveBeenCalledWith(expect.stringContaining('ALTER TABLE "draw_results"'), { transaction });
+  });
+});
+
+describe("administrator corrections", () => {
+  it("only an authenticated administrator may change or delete history", async () => {
+    expect((await request(app).patch("/api/draw-results/1").send(result)).status).toBe(401);
+    expect((await request(app).patch("/api/draw-results/1").set("Authorization","Bearer user").send(result)).status).toBe(403);
+    expect((await request(app).delete("/api/draw-results/1").set("Authorization","Bearer user")).status).toBe(403);
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+  it("edits numbers with audit metadata and no client-controlled admin ID",async()=>{
+    const updated={...result,firstLo:"006",secondLo:"09",thirdLo:"00"};
+    const response=await request(app).patch("/api/draw-results/1").set("Authorization","Bearer admin").send(updated);
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({...updated,id:1});
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({...updated,updatedBy:42,updatedAt:expect.any(Date)}),
+      {where:{id:1,deletedAt:null},returning:true});
+    expect((await request(app).patch("/api/draw-results/1").set("Authorization","Bearer admin").send({...updated,updatedBy:1})).status).toBe(400);
+    expect((await request(app).patch("/api/draw-results/invalid").set("Authorization","Bearer admin").send(updated)).status).toBe(400);
+  });
+  it("removes the result from public history while preserving audit metadata",async()=>{
+    expect((await request(app).delete("/api/draw-results/1").set("Authorization","Bearer admin")).status).toBe(204);
+    expect(mocks.update).toHaveBeenCalledWith({deletedAt:expect.any(Date),deletedBy:42},{where:{id:1,deletedAt:null}});
+    mocks.update.mockResolvedValueOnce([0]);
+    expect((await request(app).delete("/api/draw-results/1").set("Authorization","Bearer admin")).status).toBe(404);
+  });
+  it("blocks a conflicting edit and allows no implicit overwrite",async()=>{
+    mocks.update.mockRejectedValueOnce(new UniqueConstraintError({}));
+    expect((await request(app).patch("/api/draw-results/1").set("Authorization","Bearer admin").send(result)).status).toBe(409);
+    mocks.update.mockResolvedValueOnce([0,[]]);
+    expect((await request(app).patch("/api/draw-results/1").set("Authorization","Bearer admin").send(result)).status).toBe(404);
+  });
+  it("adds only audit columns and an active-only unique index",async()=>{
+    const transaction={};
+    const qi={addColumn:vi.fn(),removeConstraint:vi.fn(),addIndex:vi.fn(),sequelize:{transaction:vi.fn(async fn=>fn(transaction))}};
+    await corrections.up({context:qi as any,name:"corrections",path:"corrections"});
+    expect(qi.addColumn).toHaveBeenCalledTimes(4);
+    expect(qi.addIndex).toHaveBeenCalledWith("draw_results",["location","drawDate","drawTime"],expect.objectContaining({unique:true,where:{deletedAt:null},transaction}));
   });
 });

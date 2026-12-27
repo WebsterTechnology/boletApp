@@ -20,7 +20,7 @@ router.get("/", async (req, res) => {
   if (!isDrawLocation(location) || offset === null) return res.status(400).json({ message: "Chwazi yon kote ki valab." });
   try {
     const rows = await DrawResult.findAll({
-      where: { location }, attributes: [...publicFields],
+      where: { location, deletedAt: null }, attributes: [...publicFields],
       order: [["drawDate", "DESC"], ["drawTime", "DESC"], ["id", "DESC"]],
       limit: pageSize + 1, offset,
     });
@@ -44,6 +44,42 @@ router.post("/", authenticate, adminOnly, async (req, res) => {
       return res.status(409).json({ message: "Yon rezilta deja pibliye pou kote, dat ak lè sa a." });
     }
     return res.status(503).json({ message: "Nou pa kapab pibliye rezilta a kounye a." });
+  }
+});
+
+function resultId(raw: unknown): number | null {
+  if (typeof raw !== "string" || !/^[1-9]\d{0,9}$/.test(raw)) return null;
+  const id = Number(raw);
+  return id <= 2147483647 ? id : null;
+}
+
+router.patch("/:id", authenticate, adminOnly, async (req, res) => {
+  const id = resultId(req.params.id);
+  const input = validateDrawResult(req.body);
+  if (!id || !input) return res.status(400).json({ message: "Verifye kote, dat, lè ak twa Lò yo." });
+  try {
+    const [count, rows] = await DrawResult.update({
+      ...input, updatedAt: new Date(), updatedBy: currentUser(req).id,
+    }, { where: { id, deletedAt: null }, returning: true });
+    if (!count) return res.status(404).json({ message: "Rezilta a pa egziste ankò." });
+    return res.json(publicResult(rows[0]));
+  } catch (err) {
+    if (err instanceof UniqueConstraintError) return res.status(409).json({ message: "Yon lòt rezilta deja pibliye pou kote, dat ak lè sa a." });
+    return res.status(503).json({ message: "Nou pa kapab modifye rezilta a kounye a." });
+  }
+});
+
+router.delete("/:id", authenticate, adminOnly, async (req, res) => {
+  const id = resultId(req.params.id);
+  if (!id) return res.status(400).json({ message: "Rezilta a pa valab." });
+  try {
+    const [count] = await DrawResult.update({
+      deletedAt: new Date(), deletedBy: currentUser(req).id,
+    }, { where: { id, deletedAt: null } });
+    if (!count) return res.status(404).json({ message: "Rezilta a pa egziste ankò." });
+    return res.status(204).send();
+  } catch {
+    return res.status(503).json({ message: "Nou pa kapab efase rezilta a kounye a." });
   }
 });
 

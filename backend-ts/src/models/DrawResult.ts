@@ -11,6 +11,10 @@ export class DrawResult extends Model<InferAttributes<DrawResult>, InferCreation
   declare thirdLo: string;
   declare createdBy: number;
   declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date | null>;
+  declare updatedBy: CreationOptional<number | null>;
+  declare deletedAt: CreationOptional<Date | null>;
+  declare deletedBy: CreationOptional<number | null>;
 }
 
 export function initDrawResult(sequelize: Sequelize) {
@@ -24,8 +28,12 @@ export function initDrawResult(sequelize: Sequelize) {
     thirdLo: { type: DataTypes.STRING(2), allowNull: false, validate: { is: /^\d{2}$/ } },
     createdBy: { type: DataTypes.INTEGER, allowNull: false },
     createdAt: { type: DataTypes.DATE, allowNull: false },
+    updatedAt: { type: DataTypes.DATE, allowNull: true },
+    updatedBy: { type: DataTypes.INTEGER, allowNull: true },
+    deletedAt: { type: DataTypes.DATE, allowNull: true },
+    deletedBy: { type: DataTypes.INTEGER, allowNull: true },
   }, {
     sequelize, modelName: "DrawResult", tableName: "draw_results", timestamps: true, updatedAt: false,
-    indexes: [{ name: "draw_results_location_date_time_unique", unique: true, fields: ["location", "drawDate", "drawTime"] }],
+    indexes: [{ name: "draw_results_location_date_time_unique", unique: true, fields: ["location", "drawDate", "drawTime"], where: { deletedAt: null } }],
   });
 }
