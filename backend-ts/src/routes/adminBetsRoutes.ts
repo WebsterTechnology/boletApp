@@ -5,6 +5,7 @@ import { authenticate } from "../middleware/authenticate";
 import { DeChif, Katchif, Maryaj, TwaChif, User, YonChif, sequelize } from "../models";
 import { BET_STATUSES, type AnyBet, type BetStatus } from "../models/bets";
 import { queryString } from "../utils/http";
+import { annotateReceiptDraws } from "../utils/annotateReceiptDraws";
 
 const router = Router();
 
@@ -74,6 +75,10 @@ router.get("/", authenticate, adminOnly, async (req, res) => {
     const archivedIds = new Set(archived.map(row => row.receiptId));
     let items = results.flat().filter(item => !item.receiptId || !archivedIds.has(item.receiptId));
 
+    // Filtered lists can contain only part of a receipt. Withhold annotations
+    // until the complete receipt is available.
+    if (type === "all" && status === "all" && !q) await annotateReceiptDraws(items);
+
     if (q) {
       items = items.filter((it) =>
         `${it.phone ?? ""} ${it.numbers ?? ""} ${it.type ?? ""} ${it.status ?? ""}`
@@ -84,6 +89,7 @@ router.get("/", authenticate, adminOnly, async (req, res) => {
 
     items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
+    res.setHeader("Cache-Control", "private, no-store");
     return res.json({ items, total: items.length });
   } catch (err) {
     console.error("admin GET /bets error:", err);
