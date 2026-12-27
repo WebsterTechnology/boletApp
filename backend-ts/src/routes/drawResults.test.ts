@@ -2,7 +2,7 @@ import express from "express";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UniqueConstraintError } from "sequelize";
-import { easternNow, validateDrawResult } from "../utils/drawResults";
+import { easternNow, matchReceiptDraw, validateDrawResult } from "../utils/drawResults";
 
 const mocks = vi.hoisted(() => ({ findAll: vi.fn(), create: vi.fn(), update: vi.fn() }));
 vi.mock("../models", () => ({ DrawResult: mocks }));
@@ -103,7 +103,7 @@ describe("administrator corrections", () => {
     const updated={...result,firstLo:"006",secondLo:"09",thirdLo:"00"};
     const response=await request(app).patch("/api/draw-results/1").set("Authorization","Bearer admin").send(updated);
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({...updated,id:1});
+    expect(response.body).toEqual({...updated,id:1,receiptStart:null});
     expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({...updated,updatedBy:42,updatedAt:expect.any(Date)}),
       {where:{id:1,deletedAt:null},returning:true});
     expect((await request(app).patch("/api/draw-results/1").set("Authorization","Bearer admin").send({...updated,updatedBy:1})).status).toBe(400);
@@ -127,5 +127,28 @@ describe("administrator corrections", () => {
     await corrections.up({context:qi as any,name:"corrections",path:"corrections"});
     expect(qi.addColumn).toHaveBeenCalledTimes(4);
     expect(qi.addIndex).toHaveBeenCalledWith("draw_results",["location","drawDate","drawTime"],expect.objectContaining({unique:true,where:{deletedAt:null},transaction}));
+  });
+});
+
+describe("receipt window matching (read only)",()=>{
+  const configured={...result,id:1,receiptStart:"2026-12-26T15:30"};
+  it("matches only the explicitly configured interval by location, including midnight boundaries",()=>{
+    expect(matchReceiptDraw("Florida","2026-12-26T20:30:00Z",[configured])).toEqual(configured);
+    expect(matchReceiptDraw("Florida","2026-12-27T04:44:59Z",[configured])).toEqual(configured);
+    expect(matchReceiptDraw("Florida","2026-12-26T20:29:59Z",[configured])).toBeUndefined();
+    expect(matchReceiptDraw("Florida","2026-12-27T04:45:00Z",[configured])).toBeUndefined();
+    expect(matchReceiptDraw("Georgia","2026-12-26T21:00:00Z",[configured])).toBeUndefined();
+    expect(matchReceiptDraw("Florida","2026-12-26T21:00:00Z",[{...result,id:1}])).toBeUndefined();
+    expect(matchReceiptDraw("Florida","2026-12-26T21:00:00Z",[configured,{...configured,id:2,drawTime:"23:46"}])).toBeUndefined();
+  });
+  it("rejects a start after the draw, an invalid date and overlap before publication",async()=>{
+    const now=new Date("2026-12-27T16:00:00Z");
+    expect(validateDrawResult({...result,receiptStart:configured.receiptStart},now)).toEqual({...result,receiptStart:configured.receiptStart});
+    for(const receiptStart of ["2026-12-26T23:45","2026-12-27T01:00","2026-02-31T08:00","2026-12-26T24:00"]){
+      expect(validateDrawResult({...result,receiptStart},now)).toBeNull();
+    }
+    mocks.findAll.mockResolvedValueOnce([{drawDate:"2026-12-26",drawTime:"17:00"}]);
+    const response=await request(app).post("/api/draw-results").set("Authorization","Bearer admin").send({...result,receiptStart:configured.receiptStart});
+    expect(response.status).toBe(409);expect(mocks.create).not.toHaveBeenCalled();
   });
 });

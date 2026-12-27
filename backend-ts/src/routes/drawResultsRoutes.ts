@@ -1,13 +1,26 @@
 import { Router } from "express";
-import { UniqueConstraintError } from "sequelize";
+import { Op, UniqueConstraintError } from "sequelize";
 import { DrawResult } from "../models";
 import { authenticate, currentUser } from "../middleware/authenticate";
 import { adminOnly } from "../middleware/adminOnly";
-import { isDrawLocation, readResultsOffset, validateDrawResult } from "../utils/drawResults";
+import { isDrawLocation, readResultsOffset, validateDrawResult, type DrawResultInput } from "../utils/drawResults";
 
 const router = Router();
-const publicFields = ["id", "location", "drawDate", "drawTime", "firstLo", "secondLo", "thirdLo"] as const;
+const publicFields = ["id", "location", "drawDate", "drawTime", "firstLo", "secondLo", "thirdLo", "receiptStart"] as const;
 const pageSize = 30;
+
+// Reject overlapping explicitly configured receipt windows. The read path
+// also fails closed if concurrent edits or old imports ever overlap.
+async function overlaps(input: DrawResultInput, id?: number) {
+  if (!input.receiptStart) return false;
+  const end = input.drawDate + "T" + input.drawTime;
+  const candidates = await DrawResult.findAll({where: {
+    location: input.location, deletedAt: null, receiptStart: {[Op.lt]: end},
+    drawDate: {[Op.gte]: input.receiptStart.slice(0, 10)},
+    ...(id === undefined ? {} : {id: {[Op.ne]: id}}),
+  }, attributes: ["drawDate", "drawTime"]});
+  return candidates.some(row => row.drawDate + "T" + row.drawTime > input.receiptStart!);
+}
 
 function publicResult(row: DrawResult) {
   return Object.fromEntries(publicFields.map(key => [key, row[key]]));
@@ -37,6 +50,7 @@ router.post("/", authenticate, adminOnly, async (req, res) => {
   const input = validateDrawResult(req.body);
   if (!input) return res.status(400).json({ message: "Verifye kote, dat, lè ak twa Lò yo (3, 2, 2 chif)." });
   try {
+    if (await overlaps(input)) return res.status(409).json({message:"Peryòd fich sa a kwaze ak yon lòt tiraj. Verifye lè yo."});
     const created = await DrawResult.create({ ...input, createdBy: currentUser(req).id });
     return res.status(201).json(publicResult(created));
   } catch (err) {
@@ -58,8 +72,9 @@ router.patch("/:id", authenticate, adminOnly, async (req, res) => {
   const input = validateDrawResult(req.body);
   if (!id || !input) return res.status(400).json({ message: "Verifye kote, dat, lè ak twa Lò yo." });
   try {
+    if (await overlaps(input, id)) return res.status(409).json({message:"Peryòd fich sa a kwaze ak yon lòt tiraj. Verifye lè yo."});
     const [count, rows] = await DrawResult.update({
-      ...input, updatedAt: new Date(), updatedBy: currentUser(req).id,
+      ...input, ...(input.receiptStart === undefined ? {receiptStart: null} : {}), updatedAt: new Date(), updatedBy: currentUser(req).id,
     }, { where: { id, deletedAt: null }, returning: true });
     if (!count) return res.status(404).json({ message: "Rezilta a pa egziste ankò." });
     return res.json(publicResult(rows[0]));

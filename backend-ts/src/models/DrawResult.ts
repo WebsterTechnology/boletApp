@@ -9,6 +9,7 @@ export class DrawResult extends Model<InferAttributes<DrawResult>, InferCreation
   declare firstLo: string;
   declare secondLo: string;
   declare thirdLo: string;
+  declare receiptStart: CreationOptional<string | null>;
   declare createdBy: number;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date | null>;
@@ -26,6 +27,7 @@ export function initDrawResult(sequelize: Sequelize) {
     firstLo: { type: DataTypes.STRING(3), allowNull: false, validate: { is: /^\d{3}$/ } },
     secondLo: { type: DataTypes.STRING(2), allowNull: false, validate: { is: /^\d{2}$/ } },
     thirdLo: { type: DataTypes.STRING(2), allowNull: false, validate: { is: /^\d{2}$/ } },
+    receiptStart: { type: DataTypes.STRING(16), allowNull: true },
     createdBy: { type: DataTypes.INTEGER, allowNull: false },
     createdAt: { type: DataTypes.DATE, allowNull: false },
     updatedAt: { type: DataTypes.DATE, allowNull: true },

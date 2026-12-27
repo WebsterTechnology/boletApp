@@ -26,6 +26,7 @@ import borrowPixAttempts from "./20261103040000-borrow-pix-attempts";
 import siteMaintenance from "./20261113000000-site-maintenance";
 import drawResults from "./20261227000000-draw-results";
 import drawResultCorrections from "./20261227010000-draw-result-corrections";
+import drawResultReceiptWindow from "./20261227020000-draw-result-receipt-window";
 
 // Names keep the ".js" suffix that sequelize-cli recorded in SequelizeMeta, so migrations
 // already applied by ../backend are recognised and not run twice.
@@ -55,6 +56,7 @@ const migrations = [
   { name: "20261113000000-site-maintenance.js", ...siteMaintenance },
   { name: "20261227000000-draw-results.js", ...drawResults },
   { name: "20261227010000-draw-result-corrections.js", ...drawResultCorrections },
+  { name: "20261227020000-draw-result-receipt-window.js", ...drawResultReceiptWindow },
 ];
 
 export const migrator = new Umzug<QueryInterface>({
