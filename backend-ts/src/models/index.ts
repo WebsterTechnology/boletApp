@@ -1,5 +1,6 @@
 import { sequelize } from "../config/database";
 import { initUser, User } from "./User";
+import { DrawResult, initDrawResult } from "./DrawResult";
 import { BorrowRequest, initBorrowRequest } from "./BorrowRequest";
 import { initSol, SolPackage, SolContribution } from "./Sol";
 import { initSolPaymentAttempt, SolPaymentAttempt } from "./SolPaymentAttempt";
@@ -16,6 +17,7 @@ import {
 } from "./notifications";
 
 initUser(sequelize);
+initDrawResult(sequelize);
 initBorrowRequest(sequelize);
 initSol(sequelize);
 initSolPaymentAttempt(sequelize);
@@ -71,6 +73,7 @@ NotificationTarget.belongsTo(User, { foreignKey: "userId", as: "user" });
 export {
   sequelize,
   User,
+  DrawResult,
   BorrowRequest,
   YonChif,
   DeChif,

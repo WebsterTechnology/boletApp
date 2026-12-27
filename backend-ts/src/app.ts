@@ -26,6 +26,7 @@ import pwenRoutes from "./routes/pwenRoutes";
 import twaChifRoutes from "./routes/twaChifRoutes";
 import userRoutes from "./routes/userRoutes";
 import yonChifRoutes from "./routes/yonChifRoutes";
+import drawResultsRoutes from "./routes/drawResultsRoutes";
 import developerRoutes, { maintenanceEnabled } from "./routes/developerRoutes";
 
 const app = express();
@@ -69,6 +70,7 @@ app.use("/api", async (req, res, next) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/draw-results", drawResultsRoutes);
 app.use("/api/yonchif", authenticate, yonChifRoutes);
 app.use("/api/dechif", authenticate, deChifRoutes);
 app.use("/api/maryaj", authenticate, maryajRoutes);
