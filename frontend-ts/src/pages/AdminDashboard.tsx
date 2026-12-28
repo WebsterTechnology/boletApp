@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import "./AdminDashboard.css";
 import axios, { isAxiosError } from "axios";
 import AdminChat from "../components/AdminChat";
+import PhoneRecipientPicker from "../components/PhoneRecipientPicker";
 import { Link } from "react-router-dom";
 import type {
   AdminUser,
@@ -209,7 +210,7 @@ export default function AdminDashboard() {
     try {
       setSendingNotification(true);
       const payload = { ...notification, recipientUserId: notification.recipientType === "user" ? Number(notification.recipientUserId) : null };
-      if (payload.recipientType === "user" && !payload.recipientUserId) return alert("Select a user");
+      if (payload.recipientType === "user" && !users.some(u => u.id === payload.recipientUserId)) return alert("Select a user");
       await axios.post(`${API}/api/notifications/send`, payload, auth);
       setNotification({ title: "", message: "", priority: "info", imageUrl: "", linkUrl: "", recipientType: "all", recipientUserId: "" });
       await fetchNotificationHistory();
@@ -530,19 +531,21 @@ const filteredUsers = useMemo(() => {
         <select value={notification.priority} onChange={(e)=>setNotification((n)=>({...n,priority:e.target.value}))} style={{padding:10,marginRight:10}}>
           <option value="info">Info</option><option value="warning">Warning</option><option value="critical">Critical</option>
         </select>
-        <select value={notification.recipientType} onChange={(e)=>setNotification((n)=>({...n,recipientType:e.target.value,recipientUserId:""}))} style={{padding:10}}>
+        <select aria-label="Notification recipient" disabled={sendingNotification} value={notification.recipientType} onChange={(e)=>setNotification((n)=>({...n,recipientType:e.target.value,recipientUserId:""}))} style={{padding:10}}>
           <option value="all">All Users</option>
           <option value="user">Specific User</option>
         </select>
         {notification.recipientType === "user" && (
-          <select value={notification.recipientUserId} onChange={(e)=>setNotification((n)=>({...n,recipientUserId:e.target.value}))} style={{width:"100%",padding:10,marginTop:10}}>
-            <option value="">Select user by phone...</option>
-            {users.map((u)=><option key={u.id} value={u.id}>{u.phone} — User #{u.id}</option>)}
-          </select>
+          <PhoneRecipientPicker
+            users={users}
+            selectedId={notification.recipientUserId}
+            onSelect={(id)=>setNotification(n=>({...n,recipientUserId:id}))}
+            disabled={sendingNotification}
+          />
         )}
         <input placeholder="Optional image URL" value={notification.imageUrl} onChange={(e)=>setNotification((n)=>({...n,imageUrl:e.target.value}))} style={{width:"100%",padding:10,marginTop:10}} />
         <input placeholder="Optional link URL" value={notification.linkUrl} onChange={(e)=>setNotification((n)=>({...n,linkUrl:e.target.value}))} style={{width:"100%",padding:10,marginTop:10}} />
-        <button onClick={sendNotification} disabled={sendingNotification} style={{marginTop:12,padding:"10px 18px",background:"#111827",color:"#fff"}}>{sendingNotification?"Sending...":"Send Notification"}</button>
+        <button onClick={sendNotification} disabled={sendingNotification || (notification.recipientType === "user" && !users.some(u => String(u.id) === notification.recipientUserId))} style={{marginTop:12,padding:"10px 18px",background:"#111827",color:"#fff"}}>{sendingNotification?"Sending...":"Send Notification"}</button>
         <h4 style={{marginTop:22}}>History</h4>
         <div style={{display:"grid",gap:8}}>{notificationHistory.map((n)=><div key={n.id} style={{padding:10,border:"1px solid #eee",borderRadius:8}}><strong>{n.title}</strong> — {n.priority}<div>{n.message}</div><div><b>Recipient:</b> {n.recipientType === "user" ? (n.recipient?.phone || `User #${n.recipientUserId}`) : "All Users"} · <b>Read count:</b> {Number(n.readCount || 0)}</div><small>{new Date(n.createdAt).toLocaleString("en-GB",{timeZone:BRASILIA,hourCycle:"h23"})+" Brasília"}</small><button type="button" disabled={deletingNotificationId !== null} onClick={() => deleteNotification(n.id)} style={{marginLeft:12,padding:"6px 10px",background:"#b91c1c",color:"#fff",border:0,borderRadius:6,cursor:"pointer"}}>{deletingNotificationId === n.id ? "Deleting..." : "🗑 Delete for everyone"}</button></div>)}</div>
           </div>

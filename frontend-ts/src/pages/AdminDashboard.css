@@ -41,3 +41,19 @@
 .admin-borrow-clock{color:#7dd3fc;font-size:1.4rem;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums}
 .admin-borrow-countdown small{color:#b6c6d5}
 .admin-borrow-overdue{color:#fca5a5;font-weight:700}
+
+/* Search results stay in the broadcast panel above the mobile keyboard. */
+.notification-phone-picker{margin-top:12px;min-width:0}
+.notification-phone-picker label{display:block;color:#e6f0ff;font-size:14px;font-weight:700;margin-bottom:6px}
+.notification-phone-search{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+.notification-phone-search input{flex:1 1 170px;min-width:0;width:100%;padding:11px;font-size:16px;border:1px solid #a6b3c5;border-radius:8px;background:#fff;color:#111827}
+.notification-phone-search button,.notification-phone-selected button{border:1px solid #7da3ca;border-radius:8px;padding:10px 12px;background:#17283d;color:#fff;font-size:14px;font-weight:700;cursor:pointer;min-height:44px}
+.notification-phone-selected{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;padding:8px 10px;border:1px solid #4a9377;border-radius:8px;background:#13382d;color:#e1ffee;font-size:14px;overflow-wrap:anywhere}
+.notification-phone-matches{margin-top:8px;background:#fff;color:#111827;border:1px solid #9aabc1;border-radius:10px;overflow:hidden}
+.notification-phone-matches p{margin:0;padding:10px 12px;font-size:13px;color:#42536b}
+.notification-phone-matches ul{list-style:none;margin:0;padding:0;max-height:240px;overflow-y:auto;overscroll-behavior:contain}
+.notification-phone-matches li+li{border-top:1px solid #e2e8f0}
+.notification-phone-matches li button{border:0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;width:100%;min-height:44px;text-align:left;padding:11px 12px;background:#fff;color:#111827;font-size:15px;cursor:pointer;overflow-wrap:anywhere}
+.notification-phone-matches li button span{color:#52647a;font-size:13px}
+.notification-phone-matches li button:hover,.notification-phone-matches li button[aria-pressed="true"]{background:#e7f1ff}
+.notification-phone-picker button:focus-visible,.notification-phone-picker input:focus-visible{outline:2px solid #1e90ff;outline-offset:2px}
