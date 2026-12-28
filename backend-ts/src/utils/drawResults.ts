@@ -14,6 +14,7 @@ export type DrawResultInput = {
   firstLo: string;
   secondLo: string;
   thirdLo: string;
+  loto4?: string | null;
   receiptStart?: string | null;
 };
 
@@ -35,18 +36,20 @@ export function isDrawDate(value: unknown): value is string {
 export function validateDrawResult(raw: unknown, now = new Date()): DrawResultInput | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const value = raw as Record<string, unknown>;
-  if (Object.keys(value).some(k => !["location", "drawDate", "drawTime", "firstLo", "secondLo", "thirdLo", "receiptStart"].includes(k))) return null;
-  const { location, drawDate, drawTime, firstLo, secondLo, thirdLo, receiptStart } = value;
+  if (Object.keys(value).some(k => !["location", "drawDate", "drawTime", "firstLo", "secondLo", "thirdLo", "loto4", "receiptStart"].includes(k))) return null;
+  const { location, drawDate, drawTime, firstLo, secondLo, thirdLo, loto4, receiptStart } = value;
   if (!isDrawLocation(location) || !isDrawDate(drawDate) ||
       typeof drawTime !== "string" || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(drawTime) ||
       typeof firstLo !== "string" || !/^\d{3}$/.test(firstLo) ||
       typeof secondLo !== "string" || !/^\d{2}$/.test(secondLo) ||
       typeof thirdLo !== "string" || !/^\d{2}$/.test(thirdLo)) return null;
+  if (loto4 !== undefined && loto4 !== null && (typeof loto4 !== "string" || !/^\d{4}$/.test(loto4))) return null;
   const eastern = easternNow(now);
   if (drawDate > eastern.date || (drawDate === eastern.date && drawTime > eastern.time)) return null;
   if (receiptStart !== undefined && receiptStart !== null &&
       (!isReceiptStart(receiptStart) || receiptStart >= drawDate + "T" + drawTime)) return null;
   return { location, drawDate, drawTime, firstLo, secondLo, thirdLo,
+    ...(loto4 !== undefined ? {loto4: loto4 as string | null} : {}),
     ...(receiptStart !== undefined ? {receiptStart: receiptStart as string | null} : {}) };
 }
 

@@ -6,7 +6,7 @@ import { adminOnly } from "../middleware/adminOnly";
 import { isDrawLocation, readResultsOffset, validateDrawResult, type DrawResultInput } from "../utils/drawResults";
 
 const router = Router();
-const publicFields = ["id", "location", "drawDate", "drawTime", "firstLo", "secondLo", "thirdLo", "receiptStart"] as const;
+const publicFields = ["id", "location", "drawDate", "drawTime", "firstLo", "secondLo", "thirdLo", "loto4", "receiptStart"] as const;
 const pageSize = 30;
 
 // Reject overlapping explicitly configured receipt windows. The read path
@@ -48,7 +48,7 @@ router.get("/", async (req, res) => {
 // No payouts, winnings, tickets, wallet balances or other game state are changed.
 router.post("/", authenticate, adminOnly, async (req, res) => {
   const input = validateDrawResult(req.body);
-  if (!input) return res.status(400).json({ message: "Verifye kote, dat, lè ak twa Lò yo (3, 2, 2 chif)." });
+  if (!input) return res.status(400).json({ message: "Verifye kote, dat, lè ak twa Lò yo (3, 2, 2 chif) ak Loto 4 (4 chif si li disponib)." });
   try {
     if (await overlaps(input)) return res.status(409).json({message:"Peryòd fich sa a kwaze ak yon lòt tiraj. Verifye lè yo."});
     const created = await DrawResult.create({ ...input, createdBy: currentUser(req).id });

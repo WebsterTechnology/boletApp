@@ -152,3 +152,28 @@ describe("receipt window matching (read only)",()=>{
     expect(response.status).toBe(409);expect(mocks.create).not.toHaveBeenCalled();
   });
 });
+
+describe("independent Loto 4 publication",()=>{
+ it("validates the separate result as exactly four digits, including zeros",()=>{
+   const now=new Date("2026-12-27T16:00:00Z");
+   expect(validateDrawResult({...result,loto4:"0086"},now)).toEqual({...result,loto4:"0086"});
+   expect(validateDrawResult({...result,loto4:null},now)).toEqual({...result,loto4:null});
+   for(const loto4 of ["008","00865","abcd",86," 0086"])expect(validateDrawResult({...result,loto4},now)).toBeNull();
+ });
+ it("registers independent Loto 4, publishes it in history, and supports correction with admin authorization",async()=>{
+   const input={...result,loto4:"0086",receiptStart:"2026-12-26T15:30"};
+   mocks.findAll.mockResolvedValueOnce([]);
+   const posted=await request(app).post("/api/draw-results").set("Authorization","Bearer admin").send(input);
+   expect(posted.status).toBe(201);expect(posted.body.loto4).toBe("0086");
+   expect(mocks.create).toHaveBeenCalledWith({...input,createdBy:42});
+   mocks.findAll.mockResolvedValueOnce([{...input,id:1,createdBy:42}]);
+   const publicResult=await request(app).get("/api/draw-results?location=Florida");
+   expect(publicResult.body.items[0].loto4).toBe("0086");
+   expect(publicResult.body.items[0].createdBy).toBeUndefined();
+   mocks.findAll.mockResolvedValueOnce([]);
+   const patched=await request(app).patch("/api/draw-results/1").set("Authorization","Bearer admin").send({...input,loto4:"0042"});
+   expect(patched.status).toBe(200);expect(patched.body.loto4).toBe("0042");
+   expect(patched.body.receiptStart).toBe(input.receiptStart);
+   expect((await request(app).patch("/api/draw-results/1").set("Authorization","Bearer user").send({...input,loto4:"9999"})).status).toBe(403);
+ });
+});
