@@ -8,6 +8,7 @@ import Katchif from "../src/components/Katchif";
 import Maryaj from "../src/components/Maryaj";
 import TwaChif from "../src/components/TwaChif";
 import YonChif from "../src/components/YonChif";
+import PlayPage from "../src/pages/PlayPage";
 import api from "../src/utils/axios";
 import { authUser, jsonResponse, loginAs, renderWithProviders } from "./helpers";
 
@@ -228,4 +229,42 @@ it("keeps the draft area in the visible viewport while a mobile numeric keyboard
   if(original)Object.defineProperty(window,"visualViewport",original);
   else Reflect.deleteProperty(window,"visualViewport");
  }
+});
+
+it("keeps all five game tabs in the keyboard viewport and preserves the draft when switching", async () => {
+  const viewport = Object.assign(new EventTarget(), {height:window.innerHeight,offsetTop:0,scale:1});
+  const original = Object.getOwnPropertyDescriptor(window,"visualViewport");
+  Object.defineProperty(window,"visualViewport",{configurable:true,value:viewport});
+  try {
+    const view = renderWithProviders(<PlayPage/>);
+    const nav = await screen.findByRole("navigation",{name:"Chwazi jwèt"});
+    await userEvent.click(within(nav).getByRole("button",{name:"Bòlèt"}));
+    await loaded();
+    await fillAndAdd({XX:"12"},"5");
+    const page = nav.closest("[data-draft-page]")!;
+    const input = screen.getByPlaceholderText("XX");
+    input.focus();
+    viewport.height=360;viewport.offsetTop=70;
+    viewport.dispatchEvent(new Event("resize"));
+    await waitFor(()=>expect(page).toHaveAttribute("data-draft-page-keyboard-open","true"));
+    expect(within(nav).getAllByRole("button")).toHaveLength(5);
+    for(const [name, placeholder] of [["Maryaj","XX"],["Twa Chif","XXX"],["Katchif","XXXX"],["Yon Chif","X"],["Bòlèt","XX"]]){
+      const tab=within(nav).getByRole("button",{name});
+      await userEvent.click(tab);
+      await waitFor(()=>expect(page).toHaveAttribute("data-draft-page-keyboard-open","true"));
+      expect(tab).toHaveAttribute("aria-pressed","true");
+      expect(screen.getAllByPlaceholderText(placeholder)[0]).toHaveFocus();
+      expect(screen.getByText("*Total 5*")).toBeInTheDocument();
+      expect(screen.getByText("12",{exact:true})).toBeInTheDocument();
+    }
+    expect(post).not.toHaveBeenCalled();
+    expect(localStorage.getItem("userPoints")).toBe("100");
+    (document.activeElement as HTMLElement).blur();
+    viewport.height=window.innerHeight;viewport.dispatchEvent(new Event("resize"));
+    await waitFor(()=>expect(page).not.toHaveAttribute("data-draft-page-keyboard-open"));
+    view.unmount();
+  } finally {
+    if(original)Object.defineProperty(window,"visualViewport",original);
+    else Reflect.deleteProperty(window,"visualViewport");
+  }
 });

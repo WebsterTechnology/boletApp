@@ -772,3 +772,14 @@
 [data-draft-form][data-draft-keyboard-open="true"] .entryRow{min-height:0}
 [data-draft-keyboard-open="true"] .draftLabel{margin:3px 0;font-size:13px;line-height:1.2}
 [data-draft-keyboard-open="true"] .draftRow{min-height:32px}
+
+/* PlayPage supplies the fixed visual-viewport frame, leaving space for its tabs. */
+[data-draft-page][data-draft-page-keyboard-open="true"] [data-draft-form][data-draft-keyboard-open="true"] {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  height: 100%;
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
