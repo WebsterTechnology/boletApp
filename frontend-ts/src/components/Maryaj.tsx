@@ -1,3 +1,4 @@
+import { useDraftKeyboard, keepDraftInputFocus, DraftKeyboardClose } from "./draftKeyboard";
 import {brasiliaClock} from "../utils/drawTimeZone";
 import React, { useState, useEffect, useRef } from "react";
 import styles from "../style/BetForm.module.css";
@@ -65,6 +66,7 @@ function getUserAndPoints() {
 }
 
 const Maryaj = () => {
+  const draftRef = useDraftKeyboard();
   const [part1, setPart1] = useState("");
   const part1Ref = useRef<HTMLInputElement>(null);
   const part2Ref = useRef<HTMLInputElement>(null);
@@ -226,7 +228,7 @@ const Maryaj = () => {
     setPart1("");
     setPart2("");
     setAmount("");
-  part1Ref.current?.focus();
+  part1Ref.current?.focus({preventScroll:true});
   };
 
   const handleEdit = (bet: CartBet) => {
@@ -244,6 +246,7 @@ const Maryaj = () => {
       return alert("Ou pa mete okenn pari.");
     }
 
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
     setSelectedLocations([]);
     setShowLocationModal(true);
   };
@@ -290,44 +293,44 @@ const Maryaj = () => {
       alert((err as Error).message);
     }
   };
-  return (<div className={styles.container}>
+  return (<div ref={draftRef} data-draft-form className={styles.container}>
 
     <div className={styles.entryRow}>
 
       <div className={styles.doubleInput}>
         <input
           ref={part1Ref}
-          type="text"
+          type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off"
           maxLength={2}
-          placeholder="XX"
+          aria-label="Premye nimewo" placeholder="XX"
           value={part1}
           onChange={(e) => {
             const value = e.target.value.replace(/\D/g, "");
             setPart1(value);
-            if (value.length === 2) part2Ref.current?.focus();
+            if (value.length === 2) part2Ref.current?.focus({preventScroll:true});
           }}
         />
 
         <input
           ref={part2Ref}
-          type="text"
+          type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off"
           maxLength={2}
-          placeholder="XX"
+          aria-label="Dezyèm nimewo" placeholder="XX"
           value={part2}
           onChange={(e) => {
             const value = e.target.value.replace(/\D/g, "");
             setPart2(value);
-            if (value.length === 2) amountRef.current?.focus();
+            if (value.length === 2) amountRef.current?.focus({preventScroll:true});
           }}
         />
       </div>
 
       <input
       ref={amountRef}
-        type="number"
+        type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" data-pwen="true"
         min="1"
         step="1"
-        placeholder="Pwen"
+        aria-label="Pwen" placeholder="Pwen"
         value={amount}
         onChange={(e) => {
           const value = e.target.value;
@@ -343,6 +346,7 @@ const Maryaj = () => {
 
       <button
         className={styles.plusBtn}
+          type="button" onPointerDown={keepDraftInputFocus}
         onClick={handleAdd}
       >
         +
@@ -357,7 +361,9 @@ const Maryaj = () => {
       <p><strong>GA:</strong> {gaTime}</p>
     </div>
 
-    <BetSlip
+    <DraftKeyboardClose />
+  <BetSlip
+    disabledNumbers={disabledNumbers}
       onEdit={handleEdit}
       onSubmit={handleSubmit}
     />

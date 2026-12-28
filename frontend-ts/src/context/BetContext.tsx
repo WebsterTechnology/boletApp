@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, type ReactNode } from "react";
+import React, { createContext, useContext, useState, useRef, type ReactNode } from "react";
 import type { CartBet, NewCartBet } from "../types/bet";
 
 export interface BetContextValue {
@@ -14,8 +14,11 @@ const BetContext = createContext<BetContextValue | undefined>(undefined);
 export const BetProvider = ({ children }: { children: ReactNode }) => {
   const [bets, setBets] = useState<CartBet[]>([]);
 
+  const lastId = useRef(0);
   const addBet = (bet: NewCartBet) => {
-    setBets((prev) => [...prev, { ...bet, id: Date.now() }]);
+    const id = Math.max(Date.now(), lastId.current + 1);
+    lastId.current = id;
+    setBets((prev) => [...prev, { ...bet, id }]);
   };
 
   const deleteBet = (id: number) => {

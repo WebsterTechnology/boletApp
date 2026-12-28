@@ -63,7 +63,7 @@
 
 /* Single Number Input (Circle) */
 /* Single Number Input (Circle) */
-.entryRow input[type="text"]:not(.doubleInput input) {
+.entryRow input[type="text"]:not(.doubleInput input):not([data-pwen]) {
   width: 70px;              /* 🔥 bigger */
   height: 70px;             /* 🔥 bigger */
   border-radius: 50%;
@@ -88,7 +88,7 @@
 }
 
 /* Amount Input (Pwen) - Rounded Rectangle */
-.entryRow input[type="number"] {
+.entryRow input[data-pwen] {
   width: 80px;
   padding: 12px 8px;
   border-radius: 30px;
@@ -102,7 +102,7 @@
   transition: all 0.3s ease;
 }
 
-.entryRow input[type="number"]:focus {
+.entryRow input[data-pwen]:focus {
   border-color: #ffa500;
   box-shadow: 0 0 15px #ffd700;
 }
@@ -490,13 +490,13 @@
   }
 
   .doubleInput input,
-  .entryRow input[type="text"]:not(.doubleInput input) {
+  .entryRow input[type="text"]:not(.doubleInput input):not([data-pwen]) {
     width: 65px;
     height: 65px;
     font-size: 26px;
   }
 
-  .entryRow input[type="number"] {
+  .entryRow input[data-pwen] {
     width: 100px;
     padding: 14px 12px;
     font-size: 18px;
@@ -582,13 +582,13 @@
   }
 
   .doubleInput input,
-  .entryRow input[type="text"]:not(.doubleInput input) {
+  .entryRow input[type="text"]:not(.doubleInput input):not([data-pwen]) {
     width: 70px;
     height: 70px;
     font-size: 28px;
   }
 
-  .entryRow input[type="number"] {
+  .entryRow input[data-pwen] {
     width: 120px;
   }
 
@@ -727,3 +727,48 @@
   border-color: #ffa500;
   box-shadow: 0 0 15px #ffd700;
 }
+/* Compact receipt: a number, reverse action, edit/delete and points share one row. */
+.draftSlip{margin-top:20px;background:#fff;color:#111;border-radius:8px;padding:12px 14px;font-family:monospace;box-shadow:0 8px 25px #0005;min-width:0}
+.draftTitle{color:#111;text-align:center;margin:0 0 6px;font-size:clamp(18px,5vw,24px);line-height:1.25;font-weight:800}
+.draftDash{border-top:2px dashed #111;margin:6px 0;flex:none}
+.draftList{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.draftEmpty{text-align:center;color:#555;margin:10px 0}
+.draftLabel{text-align:center;margin:8px 0}
+.draftLabel span{background:#102a63;color:#fff;padding:3px 12px;border-radius:5px;font-weight:800}
+.draftRow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(45px,auto);gap:7px;align-items:center;padding:3px 0;min-height:40px;font-size:clamp(15px,4vw,20px)}
+.draftNumber{display:flex;align-items:center;gap:4px;overflow-wrap:anywhere;min-width:0}
+.draftActions{display:flex;gap:6px;align-items:center}
+.draftActions button,.reverseButton{display:inline-flex;align-items:center;justify-content:center;border:0;cursor:pointer;border-radius:8px;min-width:36px;height:38px;font-size:17px;padding:6px}
+.draftActions button:first-child{background:#e9eaec;color:#111}
+.draftActions button:last-child{background:#0879ed;color:#fff}
+.reverseButton{min-width:30px;background:transparent;color:#111}
+.draftAmount{text-align:right;white-space:nowrap}
+.draftTotal{text-align:center;font-weight:900;font-size:clamp(22px,6vw,28px);line-height:1.15;flex:none}
+.draftSlip .submitBtn{display:block;width:100%;min-width:0;margin:6px auto 0}
+.keyboardClose{display:none}
+.draftActions button:focus-visible,.reverseButton:focus-visible,.keyboardClose:focus-visible,.draftList:focus-visible{outline:2px solid #d79900;outline-offset:2px}
+[data-draft-form][data-draft-keyboard-open="true"]{
+  position:fixed;top:var(--draft-viewport-top,0px);bottom:auto;left:0;right:0;height:var(--draft-viewport-height,100dvh);
+  z-index:1100;display:flex;flex-direction:column;overflow:hidden;max-width:none;padding:6px 10px;border-radius:0;gap:3px;
+}
+[data-draft-keyboard-open="true"] .entryRow{flex:0 0 auto;margin:0 auto;width:100%;padding:4px 8px;gap:6px;animation:none}
+[data-draft-keyboard-open="true"] .entryRow input[type="text"]:not([data-pwen]),[data-draft-keyboard-open="true"] .doubleInput input{width:48px;height:48px;font-size:18px}
+[data-draft-keyboard-open="true"] .entryRow input[data-pwen]{width:70px;min-height:42px;padding:6px;font-size:16px}
+[data-draft-keyboard-open="true"] .entryRow .plusBtn{width:44px;height:44px;font-size:24px}
+[data-draft-keyboard-open="true"] .entryRow p{font-size:11px;line-height:1.1;margin:0}
+[data-draft-keyboard-open="true"] > small,[data-draft-keyboard-open="true"] .timeRow{display:none!important}
+[data-draft-keyboard-open="true"] .keyboardClose{display:block;align-self:flex-end;background:none;color:#fff;border:0;font-size:12px;padding:4px 8px;cursor:pointer}
+[data-draft-keyboard-open="true"] .draftSlip{display:flex;flex:1 1 0;flex-direction:column;min-height:0;margin:0;padding:7px 10px}
+[data-draft-keyboard-open="true"] .draftList{flex:1 1 auto;overflow:auto;min-height:30px}
+[data-draft-keyboard-open="true"] .draftTitle{font-size:17px;margin:0}
+[data-draft-keyboard-open="true"] .draftDash{margin:4px 0}
+[data-draft-keyboard-open="true"] .draftTotal{font-size:20px}
+[data-draft-keyboard-open="true"] .draftRow{min-height:34px;padding:0;gap:5px}
+[data-draft-keyboard-open="true"] .draftActions button,[data-draft-keyboard-open="true"] .reverseButton{height:33px;min-width:32px}
+[data-draft-keyboard-open="true"] .draftSlip .submitBtn{font-size:13px;padding:7px 12px;margin:0;flex:none}
+@media(max-width:350px){.draftSlip{padding:8px}.draftRow{gap:4px}.draftActions{gap:4px}.draftActions button{min-width:32px}.draftNumber{gap:2px}}
+.draftNumber .reverseButton{background:transparent!important;color:#111!important;box-shadow:none}
+[data-draft-form][data-draft-keyboard-open="true"] .entryRow input[type="text"]:not([data-pwen]){width:48px;height:48px;font-size:18px;min-height:48px}
+[data-draft-form][data-draft-keyboard-open="true"] .entryRow{min-height:0}
+[data-draft-keyboard-open="true"] .draftLabel{margin:3px 0;font-size:13px;line-height:1.2}
+[data-draft-keyboard-open="true"] .draftRow{min-height:32px}

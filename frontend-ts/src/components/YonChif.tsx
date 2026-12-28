@@ -1,3 +1,4 @@
+import { useDraftKeyboard, keepDraftInputFocus, DraftKeyboardClose } from "./draftKeyboard";
 import {brasiliaClock} from "../utils/drawTimeZone";
 import React, { useState, useEffect, useRef } from "react";
 import styles from "../style/BetForm.module.css";
@@ -42,6 +43,7 @@ function getUserAndPoints() {
 }
 
 const YonChif = () => {
+  const draftRef = useDraftKeyboard();
   const [number, setNumber] = useState("");
   const numberRef = useRef<HTMLInputElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -184,7 +186,7 @@ const YonChif = () => {
 
     setNumber("");
     setAmount("");
-    numberRef.current?.focus();
+    numberRef.current?.focus({preventScroll:true});
   };
 
   const handleEdit = (bet: CartBet) => {
@@ -201,6 +203,7 @@ const YonChif = () => {
       return alert("Ou pa mete okenn pari.");
     }
 
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
     setSelectedLocations([]);
     setShowLocationModal(true);
   };
@@ -247,29 +250,29 @@ const YonChif = () => {
   }
 };
   return (
-    <div className={styles.container}>
+    <div ref={draftRef} data-draft-form className={styles.container}>
 
       <div className={styles.entryRow}>
 
         <input
           ref={numberRef}
-          type="text"
-          placeholder="X"
+          type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off"
+          aria-label="Nimewo X" placeholder="X"
           maxLength={1}
           value={number}
           onChange={(e) => {
           const value = e.target.value.replace(/\D/g, "");
           setNumber(value);
-          if (value.length === 1) amountRef.current?.focus();
+          if (value.length === 1) amountRef.current?.focus({preventScroll:true});
         }}
         />
 
         <input
         ref={amountRef}
-          type="number"
+          type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" data-pwen="true"
           min="1"
           step="1"
-          placeholder="Pwen"
+          aria-label="Pwen" placeholder="Pwen"
           value={amount}
           onChange={(e) => {
             const value = e.target.value;
@@ -279,6 +282,7 @@ const YonChif = () => {
 
         <button
           className={styles.plusBtn}
+          type="button" onPointerDown={keepDraftInputFocus}
           onClick={handleAdd}
         >
           +
@@ -293,7 +297,9 @@ const YonChif = () => {
         <p><strong>GA:</strong> {gaTime}</p>
       </div>
 
-      <BetSlip
+      <DraftKeyboardClose />
+  <BetSlip
+    disabledNumbers={disabledNumbers}
         onEdit={handleEdit}
         onSubmit={handleSubmit}
       />

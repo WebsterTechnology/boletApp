@@ -1,184 +1,105 @@
-import React from "react";
-import { FaEdit, FaTrash } from "react-icons/fa";
+import { useEffect, useRef } from "react";
+import { FaEdit, FaTrash, FaRedo } from "react-icons/fa";
 import { useBet } from "../context/BetContext";
 import styles from "../style/BetForm.module.css";
 import type { CartBet } from "../types/bet";
+import { keepDraftInputFocus } from "./draftKeyboard";
 
 export interface BetSlipProps {
   onEdit?: (bet: CartBet) => void;
   onSubmit?: () => void;
   title?: string;
+  disabledNumbers?: string[];
+}
+
+/** Only a two-digit Bòlèt draft whose two digits differ has a distinct reverse. */
+export function reversedDraftNumber(bet: CartBet): string | null {
+  if (bet.type !== "De Chif" || !bet.number || !/^\d{2}$/.test(bet.number) || bet.number[0] === bet.number[1]) return null;
+  return bet.number[1] + bet.number[0];
 }
 
 export default function BetSlip({
   onEdit,
   onSubmit,
   title = "Pending Bets",
+  disabledNumbers = [],
 }: BetSlipProps) {
-  const { bets, deleteBet, total } = useBet();
-
-  // ✅ Group bets by type
-  const groupedBets: Record<string, CartBet[]> = {};
-
-  bets.forEach((bet) => {
-    if (!groupedBets[bet.type]) {
-      groupedBets[bet.type] = [];
+  const { bets, addBet, deleteBet, total } = useBet();
+  const listRef = useRef<HTMLDivElement>(null);
+  const count = useRef(bets.length);
+  useEffect(() => {
+    if (bets.length > count.current && listRef.current) {
+      // Scroll only inside the fich when typing; do not scroll the page.
+      const newest = listRef.current.querySelector<HTMLElement>(`[data-draft-row-id="${bets[bets.length - 1].id}"]`);
+      if (newest) {
+        const rowBox = newest.getBoundingClientRect();
+        const listBox = listRef.current.getBoundingClientRect();
+        if (rowBox.bottom > listBox.bottom) listRef.current.scrollTop += rowBox.bottom - listBox.bottom;
+        else if (rowBox.top < listBox.top) listRef.current.scrollTop -= listBox.top - rowBox.top;
+      }
     }
+    count.current = bets.length;
+  }, [bets.length]);
 
-    groupedBets[bet.type].push(bet);
-  });
+  const groupedBets: Record<string, CartBet[]> = {};
+  for (const bet of bets) (groupedBets[bet.type] ||= []).push(bet);
+
+  function reverse(bet: CartBet) {
+    const number = reversedDraftNumber(bet);
+    if (!number || !Number.isSafeInteger(bet.amount) || bet.amount <= 0) return;
+    if (disabledNumbers.includes(number)) return alert(`Nimewo ${number} dezaktive.`);
+    // The same number/amount is already visible in the local draft. Never add
+    // a second copy by accident when a user taps the reverse icon again.
+    if (bets.some(row => row.type === "De Chif" && row.number === number && row.amount === bet.amount)) return;
+    let available = 0;
+    try {
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      available = Number(user.points ?? localStorage.getItem("userPoints") ?? 0) + Number(user.withdrawablePoints ?? 0);
+    } catch { available = Number(localStorage.getItem("userPoints") || 0); }
+    if (!Number.isFinite(available) || total + bet.amount > available) {
+      return alert("Ou pa gen ase pwen.");
+    }
+    // Only modify the unsent, client-side fich. Finalizing still requires the
+    // customer's separate, existing location selection and confirmation.
+    addBet({ type: "De Chif", number, amount: bet.amount });
+  }
 
   return (
-    <div
-      style={{
-        marginTop: 20,
-        background: "#fff",
-        color: "#000",
-        borderRadius: 8,
-        padding: "14px 16px",
-        fontFamily: "monospace",
-        boxShadow: "0 8px 25px rgba(0,0,0,.35)",
-      }}
-    >
-      <h3
-        style={{
-          textAlign: "center",
-          marginBottom: 8,
-          color: "#000",
-          fontSize: 22,
-          fontWeight: "bold",
-        }}
-      >
-        {title}
-      </h3>
-
-      <div
-        style={{
-          borderTop: "2px dashed #000",
-          margin: "8px 0",
-        }}
-      />
-
-      {bets.length === 0 ? (
-        <p
-          style={{
-            textAlign: "center",
-            color: "#555",
-          }}
-        >
-          Pa gen pari ankò
-        </p>
-      ) : (
-        <div>
-          {Object.entries(groupedBets).map(
-            ([type, typeBets]) => (
-              <div key={type}>
-                <div
-                  style={{
-                    textAlign: "center",
-                    margin: "12px 0",
-                  }}
-                >
-                  <span
-                    style={{
-                      background: "#102a63",
-                      color: "#fff",
-                      padding: "3px 12px",
-                      borderRadius: 4,
-                      fontWeight: "bold",
-                    }}
-                  >
-                    {type}
+    <section className={styles.draftSlip} aria-label="Pending Bets">
+      <h3 className={styles.draftTitle}>{title}</h3>
+      <div className={styles.draftDash}/>
+      <div className={styles.draftList} ref={listRef} tabIndex={0} aria-label="Nimewo nan fich la">
+        {bets.length === 0 ? <p className={styles.draftEmpty}>Pa gen pari ankò</p> :
+          Object.entries(groupedBets).map(([type, typeBets]) => (
+            <div key={type}>
+              <div className={styles.draftLabel}><span>{type}</span></div>
+              {typeBets.map(bet => {
+                const reversed = reversedDraftNumber(bet);
+                const alreadyAdded = reversed && bets.some(row => row.type === "De Chif" && row.number === reversed && row.amount === bet.amount);
+                const name = bet.display || bet.number || "";
+                return <div key={bet.id} data-draft-row-id={bet.id} className={styles.draftRow}>
+                  <span className={styles.draftNumber}>
+                    {name}
+                    {reversed && !alreadyAdded && <button type="button" className={styles.reverseButton}
+                      aria-label={`Ranvèse ${name} pou ${reversed}`} title={`Ajoute ${reversed} = ${bet.amount}`}
+                      onPointerDown={keepDraftInputFocus} onClick={() => reverse(bet)}><FaRedo aria-hidden="true"/></button>}
                   </span>
-                </div>
-                                {typeBets.map((bet) => (
-                  <div
-                    key={bet.id}
-                    style={{
-                      marginBottom: 12,
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr auto auto",
-                        columnGap: 10,
-                        alignItems: "center",
-                        lineHeight: "24px",
-                        fontSize: 16,
-                      }}
-                    >
-                      <span>
-                        {bet.display || bet.number}
-                      </span>
-
-                      <span>=</span>
-
-                      <strong>{bet.amount}</strong>
-                    </div>
-
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "center",
-                        gap: 12,
-                        marginTop: 8,
-                      }}
-                    >
-                      <button
-                        onClick={() =>
-                          onEdit && onEdit(bet)
-                        }
-                      >
-                        <FaEdit />
-                      </button>
-
-                      <button
-                        onClick={() =>
-                          deleteBet(bet.id)
-                        }
-                      >
-                        <FaTrash />
-                      </button>
-                    </div>
+                  <div className={styles.draftActions}>
+                    <button type="button" aria-label={`Modifye ${name}`} onPointerDown={keepDraftInputFocus}
+                      onClick={() => onEdit?.(bet)}><FaEdit aria-hidden="true"/></button>
+                    <button type="button" aria-label={`Retire ${name}`} onPointerDown={keepDraftInputFocus}
+                      onClick={() => deleteBet(bet.id)}><FaTrash aria-hidden="true"/></button>
                   </div>
-                ))}
-              </div>
-            )
-          )}
-        </div>
-      )}
-            <div
-        style={{
-          borderTop: "2px dashed #000",
-          margin: "10px 0",
-        }}
-      />
-
-      <div
-        style={{
-          textAlign: "center",
-          fontWeight: "bold",
-          fontSize: 28,
-        }}
-      >
-        *Total {total}*
+                  <strong className={styles.draftAmount}>= {bet.amount}</strong>
+                </div>;
+              })}
+            </div>
+          ))}
       </div>
-
-      <div
-        style={{
-          borderTop: "2px dashed #000",
-          margin: "10px 0",
-        }}
-      />
-            {onSubmit && (
-        <button
-          className={styles.submitBtn}
-          onClick={onSubmit}
-        >
-          Soumèt Pari
-        </button>
-      )}
-    </div>
+      <div className={styles.draftDash}/>
+      <div className={styles.draftTotal} aria-live="polite">*Total {total}*</div>
+      <div className={styles.draftDash}/>
+      {onSubmit && <button type="button" className={styles.submitBtn} onClick={onSubmit}>Soumèt Pari</button>}
+    </section>
   );
 }

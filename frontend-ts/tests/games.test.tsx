@@ -152,3 +152,80 @@ describe("pair/number caps", () => {
     expect(alertSpy).toHaveBeenCalledWith("Ou ka jwe sèlman 2 pwen pou 1234.");
   });
 });
+
+describe("draft number reversal and numeric keyboard",()=>{
+  it("adds an opposite two-digit draft with the same points and never submits it",async()=>{
+    renderWithProviders(<DeChif/>);
+    await loaded();
+    await fillAndAdd({XX:"12"},"5");
+    await userEvent.click(screen.getByRole("button",{name:"Ranvèse 12 pou 21"}));
+    expect(screen.getByText("*Total 10*")).toBeInTheDocument();
+    expect(screen.getByText("12",{exact:true})).toBeInTheDocument();
+    expect(screen.getByText("21",{exact:true})).toBeInTheDocument();
+    expect(screen.getAllByText("= 5")).toHaveLength(2);
+    expect(screen.queryByRole("button",{name:/Ranvèse/})).not.toBeInTheDocument();
+    await fillAndAdd({XX:"22"},"5");
+    expect(screen.queryByRole("button",{name:/Ranvèse 22/})).not.toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+    expect(localStorage.getItem("userPoints")).toBe("100");
+  });
+  it("preserves zeroes and blocks disabled numbers without submitting",async()=>{
+    disabledNumbers=["01"];
+    renderWithProviders(<DeChif/>);
+    await loaded();
+    await fillAndAdd({XX:"10"},"5");
+    await userEvent.click(screen.getByRole("button",{name:"Ranvèse 10 pou 01"}));
+    expect(alertSpy).toHaveBeenCalledWith("Nimewo 01 dezaktive.");
+    expect(screen.getByText("*Total 5*")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+  it("does not increase the draft beyond available points",async()=>{
+    serverPoints=5;loginAs(authUser({points:5}));
+    renderWithProviders(<DeChif/>);
+    await loaded();
+    await fillAndAdd({XX:"35"},"5");
+    await userEvent.click(screen.getByRole("button",{name:"Ranvèse 35 pou 53"}));
+    expect(alertSpy).toHaveBeenCalledWith("Ou pa gen ase pwen.");
+    expect(screen.getByText("*Total 5*")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+  it.each(GAMES)("uses numeric input mode for every field in $name",async({Component,fill})=>{
+    renderWithProviders(<Component/>);await loaded();
+    for(const placeholder of [...Object.keys(fill),"Pwen"]){
+      for(const input of screen.getAllByPlaceholderText(placeholder)){
+        expect(input).toHaveAttribute("inputmode","numeric");
+        expect(input).toHaveAttribute("pattern","[0-9]*");
+      }
+    }
+    expect(post).not.toHaveBeenCalled();
+  });
+});
+
+it("keeps the draft area in the visible viewport while a mobile numeric keyboard is open",async()=>{
+ const viewport=Object.assign(new EventTarget(),{height:window.innerHeight,offsetTop:0,scale:1});
+ const original=Object.getOwnPropertyDescriptor(window,"visualViewport");
+ Object.defineProperty(window,"visualViewport",{configurable:true,value:viewport});
+ try {
+  const view=renderWithProviders(<DeChif/>);await loaded();
+  await fillAndAdd({XX:"12"},"5");
+  const input=screen.getByPlaceholderText("XX");
+  input.focus();
+  viewport.height=360;viewport.offsetTop=90;
+  viewport.dispatchEvent(new Event("resize"));
+  const root=input.closest("[data-draft-form]") as HTMLElement;
+  await waitFor(()=>expect(root).toHaveAttribute("data-draft-keyboard-open","true"));
+  expect(root.style.getPropertyValue("--draft-viewport-height")).toBe("360px");
+  expect(root.style.getPropertyValue("--draft-viewport-top")).toBe("90px");
+  expect(screen.getByRole("region",{name:"Pending Bets"})).toBeInTheDocument();
+  expect(screen.getByText("*Total 5*")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button",{name:"Ranvèse 12 pou 21"}));
+  expect(screen.getByText("*Total 10*")).toBeInTheDocument();
+  expect(post).not.toHaveBeenCalled();
+  input.blur();viewport.height=window.innerHeight;viewport.dispatchEvent(new Event("resize"));
+  await waitFor(()=>expect(root).not.toHaveAttribute("data-draft-keyboard-open"));
+  view.unmount();
+ } finally {
+  if(original)Object.defineProperty(window,"visualViewport",original);
+  else Reflect.deleteProperty(window,"visualViewport");
+ }
+});

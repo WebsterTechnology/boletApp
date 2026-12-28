@@ -1,3 +1,4 @@
+import { useDraftKeyboard, keepDraftInputFocus, DraftKeyboardClose } from "./draftKeyboard";
 import {brasiliaClock} from "../utils/drawTimeZone";
 import React, { useState, useEffect, useRef } from "react";
 import styles from "../style/BetForm.module.css";
@@ -65,6 +66,7 @@ localStorage.getItem("userPoints") || 0
 }
 
 const DeChif = () => {
+  const draftRef = useDraftKeyboard();
 const [number, setNumber] = useState("");
   const numberRef = useRef<HTMLInputElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -180,7 +182,7 @@ type: "De Chif",
 
 setNumber("");
 setAmount("");
-  numberRef.current?.focus();
+  numberRef.current?.focus({preventScroll:true});
 };
 
 const handleEdit = (bet: CartBet) => {
@@ -197,6 +199,7 @@ if (!deChifBets.length) {
 return alert("Ou pa mete okenn pari.");
 }
 
+if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
 setSelectedLocations([]);
 setShowLocationModal(true);
 };
@@ -243,29 +246,29 @@ const handleFinalizeBet = async () => {
   }
 };
 
-return ( <div className={styles.container}>
+return ( <div ref={draftRef} data-draft-form className={styles.container}>
 
   <div className={styles.entryRow}>
 
     <input
       ref={numberRef}
-      type="text"
-      placeholder="XX"
+      type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off"
+      aria-label="Nimewo XX" placeholder="XX"
       maxLength={2}
       value={number}
       onChange={(e) => {
         const value = e.target.value.replace(/\D/g, "");
         setNumber(value);
-        if (value.length === 2) amountRef.current?.focus();
+        if (value.length === 2) amountRef.current?.focus({preventScroll:true});
       }}
     />
 
     <input
       ref={amountRef}
-      type="number"
+      type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" data-pwen="true"
       min="1"
       step="1"
-      placeholder="Pwen"
+      aria-label="Pwen" placeholder="Pwen"
       value={amount}
       onChange={(e) => {
         const value = e.target.value;
@@ -275,6 +278,7 @@ return ( <div className={styles.container}>
 
     <button
       className={styles.plusBtn}
+          type="button" onPointerDown={keepDraftInputFocus}
       onClick={handleAdd}
     >
       +
@@ -289,7 +293,9 @@ return ( <div className={styles.container}>
     <p><strong>GA:</strong> {gaTime}</p>
   </div>
 
+  <DraftKeyboardClose />
   <BetSlip
+    disabledNumbers={disabledNumbers}
     onEdit={handleEdit}
     onSubmit={handleSubmit}
   />
