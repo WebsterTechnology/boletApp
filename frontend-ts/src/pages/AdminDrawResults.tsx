@@ -55,8 +55,8 @@ export default function AdminDrawResults(){
     setForm(previous=>({...emptyForm(zone),location:previous.location,drawDate:previous.drawDate}));
   }
   function edit(row:DrawResult){
-    const {location,drawDate,drawTime,firstLo,secondLo,thirdLo,receiptStart}=row;
-    const original={location,drawDate,drawTime,firstLo,secondLo,thirdLo,receiptStart:receiptStart??null};
+    const {location,drawDate,drawTime,firstLo,secondLo,thirdLo,receiptStart,loto4}=row;
+    const original={location,drawDate,drawTime,firstLo,secondLo,thirdLo,receiptStart:receiptStart??null,...(loto4===undefined?{}:{loto4})};
     const converted=convertDrawForm(original,EASTERN,zone);
     // Do not guess an ambiguous legacy timestamp.
     if(!converted){setHistoryError("Dat oswa lè rezilta sa a pa klè. Verifye lè orijinal la anvan modifikasyon.");return;}
@@ -75,13 +75,13 @@ export default function AdminDrawResults(){
     const edited=editingId!==null;
     try{
       const row=edited?await updateDrawResult(editingId!,review):await publishDrawResult(review);
-      if ((row.receiptStart??null)!==(review.receiptStart??null)) {
+      if ((row.receiptStart??null)!==(review.receiptStart??null) || (row.loto4??null)!==(review.loto4??null)) {
         setEditingId(row.id);setReview(null);setRefresh(n=>n+1);
-        setError("Peryòd fich la pa anrejistre. Verifye li epi mete rezilta a ajou.");
+        setError((row.receiptStart??null)!==(review.receiptStart??null)?"Peryòd fich la pa anrejistre. Verifye li epi mete rezilta a ajou.":"Rezilta Loto 4 la pa anrejistre. Verifye li epi mete rezilta a ajou.");
         return;
       }
       setSaved({row,edited});setReview(null);setEditingId(null);setHistoryOnly(false);
-      setForm(previous=>({...previous,firstLo:"",secondLo:"",thirdLo:"",receiptStart:null}));
+      setForm(previous=>({...emptyForm(zone),location:previous.location,drawDate:previous.drawDate,drawTime:previous.drawTime}));
       setRefresh(n=>n+1);
     }catch(err){setError(err instanceof Error?err.message:"Rezilta a pa pibliye. Eseye ankò.");}
     finally{mutation.current=false;setBusy(false);}
@@ -138,21 +138,26 @@ export default function AdminDrawResults(){
           }}/> Pibliye nan lis rezilta a sèlman (pa konekte ak fich)</label>
         </section>
         <div className={styles.formGrid}>
-          <label>Premye Lò <span>3 chif (669 → 6 69)</span><input required type="text" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} value={form.firstLo} disabled={busy} onChange={e=>update("firstLo",e.target.value.replace(/\D/g,"").slice(0,3))} placeholder="000"/></label>
+          <label>Premye Lò <span>3 chif · Loto 3 (669 → 6 69)</span><input required type="text" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} value={form.firstLo} disabled={busy} onChange={e=>update("firstLo",e.target.value.replace(/\D/g,"").slice(0,3))} placeholder="000"/></label>
           <label>Dezyèm Lò <span>2 chif</span><input required type="text" inputMode="numeric" pattern="[0-9]{2}" maxLength={2} value={form.secondLo} disabled={busy} onChange={e=>update("secondLo",e.target.value.replace(/\D/g,"").slice(0,2))} placeholder="00"/></label>
           <label>Twazyèm Lò <span>2 chif</span><input required type="text" inputMode="numeric" pattern="[0-9]{2}" maxLength={2} value={form.thirdLo} disabled={busy} onChange={e=>update("thirdLo",e.target.value.replace(/\D/g,"").slice(0,2))} placeholder="00"/></label>
+        </div>
+        <div className={styles.formGrid}>
+          <label>Loto 4 (Katchif) <span>Rezilta apa · 4 chif</span><input type="text" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={form.loto4??""} disabled={busy} onChange={e=>update("loto4",e.target.value.replace(/\D/g,"").slice(0,4)||null)} placeholder="0000"/></label>
         </div>
         {form.drawDate&&form.drawTime&&!canonical&&(!form.receiptStart||Boolean(startDate&&startTime))&&<p className={styles.error} role="alert">Dat oswa lè sa a pa valab nan zòn {zoneLabel(zone)}.</p>}
         {valid&&canonical&&<div className={styles.preview}>
           <h2>Aperçu</h2><p>{form.location} · {displayDrawDate(form.drawDate)} · {form.drawTime} ({localLabel})</p>
           {form.receiptStart&&<p className={styles.conversion}>Peryòd fich (Brasília): {form.receiptStart.replace("T"," ")} → {form.drawDate} {form.drawTime}</p>}
           <div className={styles.previewBalls}><DrawNumbers firstLo={form.firstLo} secondLo={form.secondLo} thirdLo={form.thirdLo}/></div>
+          <p className={styles.loto4Result}>Loto 4: <strong>{form.loto4||"Poko disponib"}</strong></p>
         </div>}
         {error&&<p className={styles.error} role="alert">{error}</p>}
         {saved&&<p className={styles.success} role="status">{saved.edited?"Rezilta a modifye avèk siksè pou ":"Rezilta a pibliye avèk siksè pou "}{saved.row.location}. <Link to={"/rezilta?location="+encodeURIComponent(saved.row.location)}>Gade rezilta a →</Link>{saved.row.receiptStart&&<> · Peryòd fich anrejistre: {brasiliaReceiptStart(saved.row.receiptStart)}</>}</p>}
         {!review&&<button className={styles.primary} type="submit" disabled={!ready||busy}>Verifye rezilta a</button>}
         {review&&<div className={styles.review} role="group" aria-label="Konfime rezilta">
-          <p>Èske twa Lò yo ak dat/lè tiraj la kòrèk? Yon fwa {editingId===null?"pibliye":"modifye"}, kliyan yo ap wè rezilta sa a.</p>
+          <p>Èske twa Lò yo, Loto 4 ak dat/lè tiraj la kòrèk? Yon fwa {editingId===null?"pibliye":"modifye"}, kliyan yo ap wè rezilta sa a.</p>
+          <p>Loto 4: {review.loto4||"Poko disponib"}</p>
           <p>Lè Brasília: {form.drawDate} {form.drawTime}.</p>
           {review.receiptStart?<p>Peryòd fich: {form.receiptStart?.replace("T"," ")} → {form.drawDate} {form.drawTime} (Brasília).</p>:<p>Pa gen peryòd fich konfime; rezilta a ap parèt sèlman nan Rezilta Bòlèt.</p>}
           <button type="button" className={styles.primary} disabled={busy} onClick={()=>void publish()}>{busy?"Ap anrejistre…":editingId===null?"Pibliye rezilta":"Mete ajou rezilta"}</button>
@@ -173,6 +178,7 @@ export default function AdminDrawResults(){
         {history.map(row=><article className={styles.adminResult} key={row.id}>
           <p className={styles.adminResultDate}>{brasiliaDrawDateTime(row)}</p>
           <div className={styles.previewBalls}><DrawNumbers firstLo={row.firstLo} secondLo={row.secondLo} thirdLo={row.thirdLo}/></div>
+          <p className={styles.loto4Result}>Loto 4: <strong>{row.loto4||"Poko disponib"}</strong></p>
           {row.receiptStart?<p className={styles.timeZone}>Fich depi {brasiliaReceiptStart(row.receiptStart)}</p>:<p className={styles.error}>Peryòd fich manke. Klike Modifye pou konfime dat ak lè kòmansman an.</p>}
           <div className={styles.adminResultActions}>
             <button type="button" className={styles.refresh} disabled={busy} onClick={()=>edit(row)}>Modifye</button>

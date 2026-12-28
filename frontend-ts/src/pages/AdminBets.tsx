@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import "./AdminBets.css";
 import type { AdminBetItem, AdminBetsResponse } from "../api/types";
-import { matchedBolet } from "../utils/receiptResults";
+import { matchedBolet, formatMaryajNumbers, missingLoto4Result } from "../utils/receiptResults";
 import { BRASILIA, brasiliaDrawDateTime, todayInZone } from "../utils/drawTimeZone";
 
 /** An admin bet row. The optional fields are legacy names the helpers below also accept. */
@@ -99,8 +99,7 @@ const getNumbers = (bet: BetRow) => {
   const type = normalizeType(bet.type);
 
   if (type === "maryaj") {
-    if (bet.part1 && bet.part2) return `${bet.part1} x ${bet.part2}`;
-    if (bet.numbers) return String(bet.numbers).replace("-", " x ");
+    return formatMaryajNumbers(bet) ?? bet.numbers ?? bet.number ?? "-";
   }
 
   return bet.numbers || bet.number || "-";
@@ -191,9 +190,10 @@ function ReceiptCard({ receipt, busy, onChangeStatus, onDeleteReceipt, mixedLoca
   const result = completeView ? receipt.bets.find(bet => bet.publishedDraw)?.publishedDraw : undefined;
   const matches = new Map(receipt.bets.map(bet => [bet, result ? matchedBolet(bet, receipt.location) : []]));
   const gains = [...matches.values()];
+  const missingLoto4 = completeView && missingLoto4Result(receipt.bets);
   const ambiguous = gains.some(los => los.length > 1);
   const gain = gains.flat().reduce((sum, lo) => sum + lo.gain, 0);
-  const hasBolet = Boolean(grouped.dechif?.length);
+  const hasBolet = ["dechif", "twachif", "maryaj", "katchif"].some(type => grouped[type]?.length);
 
   return (
     <div className="adminReceiptWrap">
@@ -236,7 +236,7 @@ function ReceiptCard({ receipt, busy, onChangeStatus, onDeleteReceipt, mixedLoca
 
         <div className="receiptDash" />
 
-        {gain > 0 && <div className="receiptGain"><strong>Gain Total Bòlèt{!ambiguous && ` ${gain}`}</strong><small>{ambiguous ? "Menm nimewo nan plizyè Lò. Verifye gain." : "Gain kalkile · se pa yon peman"}</small></div>}
+        {(gain > 0 || missingLoto4) && <div className="receiptGain"><strong>{missingLoto4?"Gain pasyèl":"Gain Total fich"}{!ambiguous && ` ${gain} p`}</strong>{missingLoto4&&<small>Rezilta Loto 4 poko disponib.</small>}<small>{ambiguous ? "Plizyè Lò koresponn. Verifye gain." : "Gain kalkile · se pa yon peman"}</small></div>}
         <div className="receiptTotal">*Total {total}*</div>
 
         <div className="receiptDash" />

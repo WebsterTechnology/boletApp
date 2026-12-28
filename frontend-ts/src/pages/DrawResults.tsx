@@ -71,6 +71,7 @@ export default function DrawResults(){
           {items.map(row=><div key={row.id} className={styles.resultRow}>
             <time dateTime={row.drawDate?`${row.drawDate}T${row.drawTime}`:undefined}>{row.drawTime||"Lè pa klè"}</time>
             <DrawNumbers firstLo={row.firstLo} secondLo={row.secondLo} thirdLo={row.thirdLo}/>
+            <div className={styles.loto4Result+ " "+styles.publicLoto4}>Loto 4: <strong>{row.loto4||"Poko disponib"}</strong></div>
           </div>)}
         </div>
       </section>)}

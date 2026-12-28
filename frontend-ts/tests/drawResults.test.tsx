@@ -192,3 +192,40 @@ it("warns rather than showing success if saved response lost the confirmed recei
  expect(screen.queryByText(/Rezilta a pibliye avèk siksè/)).toBeNull();
  expect(screen.getByRole("heading",{name:"Modifye rezilta"})).toBeTruthy();
 });
+
+it("registers the separate four-digit result, preserves leading zeros, and lets admin edit it",async()=>{
+ localStorage.setItem("token","test-admin");
+ vi.spyOn(window,"scrollTo").mockImplementation(()=>{});
+ const separate={...result,location:"Florida",receiptStart:"2026-12-26T15:30",loto4:"0086"};
+ let records=[separate];
+ fetchMock.mockImplementation(async(url:string,init?:RequestInit)=>{
+   if(init?.method==="PATCH"){
+     const saved={...JSON.parse(String(init.body)),id:1};
+     records=[saved];return new Response(JSON.stringify(saved),{status:200});
+   }
+   const location=new URL(url).searchParams.get("location");
+   return new Response(JSON.stringify({items:records.filter(r=>r.location===location),hasMore:false}),{status:200});
+ });
+ render(<MemoryRouter><AdminDrawResults/></MemoryRouter>);
+ fireEvent.change(screen.getByLabelText("Kote"),{target:{value:"Florida"}});
+ await screen.findByText("0086");
+ fireEvent.click(screen.getByRole("button",{name:"Modifye"}));
+ const input=screen.getByRole("textbox",{name:/Loto 4 \(Katchif\)/});
+ expect(input).toHaveValue("0086");
+ fireEvent.change(input,{target:{value:"008"}});
+ expect(screen.getByRole("button",{name:"Verifye rezilta a"})).toBeDisabled();
+ fireEvent.change(input,{target:{value:"0042"}});
+ fireEvent.click(screen.getByRole("button",{name:"Verifye rezilta a"}));
+ expect(within(screen.getByRole("group",{name:"Konfime rezilta"})).getByText("Loto 4: 0042")).toBeInTheDocument();
+ expect(fetchMock.mock.calls.filter(([,init])=>init?.method==="PATCH")).toHaveLength(0);
+ fireEvent.click(screen.getByRole("button",{name:"Mete ajou rezilta"}));
+ await screen.findByText(/Rezilta a modifye avèk siksè/);
+ const patch=fetchMock.mock.calls.find(([,init])=>init?.method==="PATCH");
+ expect(JSON.parse(patch![1].body)).toMatchObject({loto4:"0042",firstLo:"669",secondLo:"12",thirdLo:"37",receiptStart:separate.receiptStart});
+});
+it("shows the separately published Loto 4 in public history",async()=>{
+ fetchMock.mockResolvedValue(new Response(JSON.stringify({items:[{...result,loto4:"0086"}],hasMore:false}),{status:200}));
+ render(<MemoryRouter initialEntries={["/rezilta?location=Florida"]}><DrawResults/></MemoryRouter>);
+ expect(await screen.findByText("0086")).toBeInTheDocument();
+ expect(screen.getByText("Loto 4:",{exact:false})).toBeInTheDocument();
+});

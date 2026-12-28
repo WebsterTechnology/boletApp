@@ -75,7 +75,8 @@
 .amount { text-align: left; font-weight: 550; overflow-wrap: anywhere; }
 .calculation { display: block; white-space: normal; font-variant-numeric: tabular-nums; }
 
-.winner { color: #087725; }
+.winner { color: #111; }
+.winner .calculation { color: #087725; }
 .winner .number, .winner .equals, .winner .amount { font-weight: 850; }
 /* Keep the position available to screen readers without adding a second line. */
 .position { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

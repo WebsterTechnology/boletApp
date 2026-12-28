@@ -4,7 +4,7 @@ import { toBlob } from "html-to-image";
 import { FiShare2 } from "react-icons/fi";
 import type { MyBetItem, MyBetsResponse } from "../api/types";
 import styles from "./Fich.module.css";
-import { matchedBolet } from "../utils/receiptResults";
+import { matchedBolet, formatMaryajNumbers, missingLoto4Result } from "../utils/receiptResults";
 import { BRASILIA, brasiliaDrawDateTime } from "../utils/drawTimeZone";
 
 /** A row from /api/bets/me. The optional fields are legacy names the helpers also accept. */
@@ -102,13 +102,7 @@ const getNumbers = (bet: BetRow) => {
   const type = normalizeType(bet.type);
 
   if (type === "maryaj") {
-    if (bet.part1 && bet.part2) {
-      return `${bet.part1} x ${bet.part2}`;
-    }
-
-    if (bet.numbers) {
-      return String(bet.numbers).replace("-", " x ");
-    }
+    return formatMaryajNumbers(bet) ?? bet.numbers ?? bet.number ?? "-";
   }
 
   return bet.numbers || bet.number || "-";
@@ -424,6 +418,7 @@ export default function Fich() {
 
             const matches = new Map(receipt.bets.map(bet => [bet, matchedBolet(bet, receipt.location)]));
             const gain = [...matches.values()].flat().reduce((sum, lo) => sum + lo.gain, 0);
+            const missingLoto4 = missingLoto4Result(receipt.bets);
             const ambiguous = [...matches.values()].some(los => los.length > 1);
             const result = receipt.bets.find(bet => bet.publishedDraw)?.publishedDraw;
 
@@ -476,9 +471,10 @@ export default function Fich() {
                   );
                 })}
 
-                {gain>0&&<div className={styles.gain}>
-                  <div className={styles.gainLine}>Gain Total Bòlèt {!ambiguous&&<strong>{gain} p</strong>}</div>
-                  <small>{ambiguous?"Menm nimewo nan plizyè Lò. Verifye gain.":"Gain kalkile · se pa yon peman"}</small>
+                {(gain>0||missingLoto4)&&<div className={styles.gain}>
+                  <div className={styles.gainLine}>{missingLoto4?"Gain pasyèl":"Gain Total fich"} {!ambiguous&&<strong>{gain} p</strong>}</div>
+                  {missingLoto4&&<small>Rezilta Loto 4 poko disponib.</small>}
+                  <small>{ambiguous?"Plizyè Lò koresponn. Verifye gain.":"Gain kalkile · se pa yon peman"}</small>
                 </div>}
                 <div className={styles.perforation} />
                 <div className={styles.receiptTotal}>

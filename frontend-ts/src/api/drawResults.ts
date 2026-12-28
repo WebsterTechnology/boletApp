@@ -7,6 +7,7 @@ export type DrawInput = {
   firstLo: string;
   secondLo: string;
   thirdLo: string;
+  loto4?: string | null;
   receiptStart?: string | null;
 };
 export type DrawResult = DrawInput & { id: number };
@@ -20,6 +21,7 @@ export function validDrawInput(value: DrawInput) {
   return isDrawLocation(value.location) && /^\d{4}-\d{2}-\d{2}$/.test(value.drawDate) &&
     /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.drawTime) &&
     /^\d{3}$/.test(value.firstLo) && /^\d{2}$/.test(value.secondLo) && /^\d{2}$/.test(value.thirdLo) &&
+    (value.loto4 == null || (typeof value.loto4 === "string" && /^\d{4}$/.test(value.loto4))) &&
     (value.receiptStart == null || (/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.receiptStart) && value.receiptStart < value.drawDate + "T" + value.drawTime));
 }
 export function drawBalls(firstLo: string, secondLo: string, thirdLo: string): [string, string, string, string] {

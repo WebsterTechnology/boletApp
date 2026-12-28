@@ -71,3 +71,7 @@
 .receiptWindow .historyOnly input{width:20px;height:20px;min-height:20px;flex:none;accent-color:#f4ca73;padding:0}
 .receiptWindow .windowWarning{font-weight:750;color:#ffdc91}
 @media(max-width:560px){.windowFields{grid-template-columns:1fr}.windowFields input{font-size:16px}}
+
+.loto4Result{display:flex;justify-content:center;align-items:center;gap:.65rem;color:#c3d0e2;font-size:.85rem;margin:.35rem 0 .7rem}
+.loto4Result strong{background:#243653;border:1px solid #58708f;border-radius:.5rem;padding:.3rem .7rem;font-size:1rem;color:#fff;font-variant-numeric:tabular-nums}
+.publicLoto4{grid-column:1/-1;justify-content:flex-end;margin:0;padding:.2rem .3rem}
