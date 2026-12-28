@@ -5,12 +5,10 @@ import htImage from "../assets/loto.jpg";
 const Video = () => {
   return (
     <div className={styles.videoContainer}>
-      <h3 className={styles.videoTitle}>HT NOVA TECH</h3>
-
       <div className={styles.videoWrapper}>
         <img
           src={htImage}
-          alt="Kijan pou w jwe bòlèt"
+          alt="HT NOVA TECH — tablo jwèt ak miltiplikatè yo"
           className={styles.videoImage}
         />
       </div>
