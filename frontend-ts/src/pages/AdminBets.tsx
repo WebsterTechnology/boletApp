@@ -266,7 +266,7 @@ export default function AdminBets() {
   const [loading, setLoading] = useState(true);
   const [busyReceipt, setBusyReceipt] = useState<string | null>(null);
 
-  const [type, setType] = useState("all");
+  const [location, setLocation] = useState("all");
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [openDays, setOpenDays] = useState<Record<string, boolean>>({});
@@ -286,8 +286,7 @@ export default function AdminBets() {
     setLoading(true);
 
     try {
-      const params: { type?: string; status?: string } = {};
-      if (type !== "all") params.type = type;
+      const params: { status?: string } = {};
       if (status !== "all") params.status = status;
 
       const res = await axios.get<AdminBetsResponse | BetRow[]>(`${API}/api/admin/bets`, {
@@ -308,7 +307,7 @@ export default function AdminBets() {
 
   useEffect(() => {
     load();
-  }, [type, status]);
+  }, [status]);
 
   const updateReceiptStatus = async (receipt: Receipt, newStatus: string) => {
     setBusyReceipt(receipt.receiptId);
@@ -349,10 +348,12 @@ export default function AdminBets() {
   };
 
   const filtered = useMemo(() => {
+    // Filter whole location-specific receipt groups, never individual game rows.
+    const locationItems = location === "all" ? items : items.filter(b => getLocation(b).trim().toLowerCase() === location.toLowerCase());
     const q = search.trim().toLowerCase();
-    if (!q) return items;
+    if (!q) return locationItems;
 
-    const matchingKeys = new Set(items.filter((b) => {
+    const matchingKeys = new Set(locationItems.filter((b) => {
       const text = `
         ${b.phone || ""}
         ${b.customerPhone || ""}
@@ -360,14 +361,14 @@ export default function AdminBets() {
         ${b.number || ""}
         ${b.type || ""}
         ${b.receiptId || ""}
-        ${b.draw || ""}
+        ${getLocation(b)}
       `.toLowerCase();
 
       return text.includes(q);
     }).map(receiptGroupKey));
     // Search matches a complete receipt, not just the matching number.
-    return items.filter(b => matchingKeys.has(receiptGroupKey(b)));
-  }, [items, search]);
+    return locationItems.filter(b => matchingKeys.has(receiptGroupKey(b)));
+  }, [items, location, search]);
 
   const receipts = useMemo(() => groupReceipts(filtered), [filtered]);
   const dayGroups = useMemo(() => groupByDay(receipts), [receipts]);
@@ -410,16 +411,17 @@ export default function AdminBets() {
       </div>
 
       <div className="filters">
-        <select value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="all">All Games</option>
-          <option value="yonchif">Yon Chif</option>
-          <option value="dechif">Bòlèt</option>
-          <option value="maryaj">Maryaj</option>
-          <option value="twachif">Loto 3</option>
-          <option value="katchif">Loto 4</option>
+        <select aria-label="Location" value={location} onChange={(e) => {
+          setLocation(e.target.value);
+          setOpenDays({});
+        }}>
+          <option value="all">All Locations</option>
+          <option value="New York">New York</option>
+          <option value="Georgia">Georgia</option>
+          <option value="Florida">Florida</option>
         </select>
 
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="all">All Status</option>
           <option value="pending">Pending</option>
           <option value="won">Won</option>
@@ -469,7 +471,7 @@ export default function AdminBets() {
                   <ReceiptCard
                     key={`${receipt.receiptId}:${receipt.location}`}
                     receipt={receipt}
-                    completeView={type === "all" && status === "all"}
+                    completeView={status === "all"}
                     busy={busyReceipt === receipt.receiptId}
                     onChangeStatus={updateReceiptStatus}
                     onDeleteReceipt={deleteReceipt}

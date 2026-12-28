@@ -62,3 +62,40 @@ it("shows all winning games on the admin receipt with reference values",async()=
  expect(screen.getByText("1 × 2500 = 2500")).toBeInTheDocument();
  expect(screen.getByText("*Total 35*")).toBeInTheDocument();
 });
+
+it("filters complete mixed-game receipts by location and keeps search, totals and verified annotations",async()=>{
+ const multi = [
+  ...rows,
+  {...rows[0],id:10,type:"twachif",numbers:"122",pwen:1},
+  {...rows[0],id:20,receiptId:"ny-only",draw:"New York",type:"maryaj",numbers:"1213",pwen:3,publishedDraw:undefined,createdAt:"2026-12-26T18:30:00Z"},
+  {...rows[0],id:30,receiptId:"fl-only",draw:"Florida",type:"katchif",numbers:"1234",pwen:4,publishedDraw:undefined},
+ ];
+ vi.mocked(axios.get).mockResolvedValue({data:{items:multi,total:multi.length}});
+ const patch=vi.spyOn(axios,"patch"),remove=vi.spyOn(axios,"delete");
+ render(<AdminBets/>);
+ expect(await screen.findByText("Gain Total fich 680 p")).toBeInTheDocument();
+ const filter=screen.getByRole("combobox",{name:"Location"});
+ expect(Array.from((filter as HTMLSelectElement).options).map(o=>o.text)).toEqual(["All Locations","New York","Georgia","Florida"]);
+ fireEvent.change(filter,{target:{value:"Georgia"}});
+ expect(screen.getByText("Georgia",{selector:".receiptTitle"})).toBeInTheDocument();
+ expect(screen.queryByText("Florida",{selector:".receiptTitle"})).not.toBeInTheDocument();
+ expect(screen.getByText("Gain Total fich 680 p")).toBeInTheDocument();
+ expect(screen.getByText("*Total 9*")).toBeInTheDocument();
+ expect(screen.getByText("Loto 3")).toBeInTheDocument();
+ fireEvent.change(screen.getByPlaceholderText("Search phone, number, receipt..."),{target:{value:"25"}});
+ expect(screen.getByText("*Total 9*")).toBeInTheDocument();
+ fireEvent.change(screen.getByPlaceholderText("Search phone, number, receipt..."),{target:{value:""}});
+ fireEvent.change(filter,{target:{value:"New York"}});
+ expect(await screen.findByText("New York",{selector:".receiptTitle"})).toBeInTheDocument();
+ expect(screen.getByText("*Total 3*")).toBeInTheDocument();
+ expect(screen.queryByText("Georgia",{selector:".receiptTitle"})).not.toBeInTheDocument();
+ fireEvent.change(filter,{target:{value:"Florida"}});
+ expect(await screen.findByText("Florida",{selector:".receiptTitle"})).toBeInTheDocument();
+ expect(screen.getByText("*Total 4*")).toBeInTheDocument();
+ fireEvent.change(filter,{target:{value:"all"}});
+ fireEvent.click(screen.getByRole("button",{name:"Expand All Days"}));
+ expect(screen.getAllByText(/Receipt #/, {selector:".receiptSub"})).toHaveLength(3);
+ expect(vi.mocked(axios.get)).toHaveBeenCalledTimes(1);
+ expect(patch).not.toHaveBeenCalled();
+ expect(remove).not.toHaveBeenCalled();
+});
